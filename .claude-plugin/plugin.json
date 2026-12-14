@@ -1,0 +1,19 @@
+{
+  "name": "pobpoe2mcp",
+  "version": "0.1.0",
+  "displayName": "Path of Building (PoE2)",
+  "description": "Create, edit and measure Path of Exile 2 builds with the real Path of Building engine",
+  "author": {
+    "name": "Sergei Svitkov"
+  },
+  "homepage": "https://github.com/svitkovsergey/pobpoe2mcp",
+  "repository": "https://github.com/svitkovsergey/pobpoe2mcp",
+  "license": "MIT",
+  "keywords": ["mcp", "path-of-exile-2", "path-of-building"],
+  "mcpServers": {
+    "pob": {
+      "command": "uvx",
+      "args": ["--from", "${CLAUDE_PLUGIN_ROOT}", "pob-mcp"]
+    }
+  }
+}

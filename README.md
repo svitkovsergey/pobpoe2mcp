@@ -1,0 +1,159 @@
+# pobpoe2mcp
+
+MCP server and CLI for **Path of Building (PoE2)**. It runs the real PoB engine headless, so an AI agent can create, edit and measure builds with PoB's own numbers.
+
+## Install
+
+Requires Windows x64, [uv](https://docs.astral.sh/uv/) and [Git](https://git-scm.com/). uv installs Python if needed. PoB is a 422 MB download and needs 490 MB on disk, 920 MB during installation.
+
+### Claude Code plugin
+
+```
+/plugin marketplace add svitkovsergey/pobpoe2mcp
+/plugin install pobpoe2mcp@pobpoe2mcp
+```
+
+The plugin contains the server and the [skill](#skill).
+
+### Server only
+
+Add it to your MCP client's configuration (for Claude Code, `.mcp.json` in your project):
+
+```json
+{
+  "mcpServers": {
+    "pob": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/svitkovsergey/pobpoe2mcp", "pob-mcp"]
+    }
+  }
+}
+```
+
+The examples install the head of `main`. For a fixed [version](#versions), append its tag: `git+https://github.com/svitkovsergey/pobpoe2mcp@v0.1.0`.
+
+### First start
+
+The first start downloads PoB in the background; until it is ready, tools answer with the progress. To download it beforehand:
+
+```
+uvx --from git+https://github.com/svitkovsergey/pobpoe2mcp pob-cli setup
+```
+
+### Update
+
+- Plugin: `/plugin marketplace update pobpoe2mcp`, then **Update now** for the plugin in `/plugin`. It updates when the version changes, not on every commit.
+- Server only: restart the client. With a tag, change the tag.
+
+## Features
+
+- 24 tools: passive tree, gems, items, config, stats, node power, weapon sets, rotations, import and export.
+- Includes a Claude Code skill that plans a complete build, from meta research to import codes.
+- Downloads and verifies Path of Building on first use.
+- Calculates the average DPS of a rotation for skills with several parts; a Cyclone profile is included.
+- Fills gaps in PoB's PoE2 1.0 data in memory, without changing PoB's files.
+
+## Path of Building version
+
+The default is release **v0.26.0** (PoE2 1.0.0 Hotfix 9), the only one this project is tested with. Its checksums are pinned. `POB_VERSION` selects another final release; its checksum comes from GitHub.
+
+`pob-cli setup` also takes `--version X.Y.Z`, and `--archive FILE.zip` for an archive of that version you already have. This only prepares the release; set `POB_VERSION` to use it.
+
+Set variables in the `env` object of the server entry, for example `"env": {"POB_DIR": "D:/pob2"}`. With the plugin, set them in the `env` object of Claude Code's `settings.json`.
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `POB_VERSION` | PoB release to use | `0.26.0` |
+| `POB_DIR` | Your own PoB directory; nothing is downloaded. Copy `HeadlessWrapper.lua` and `_SimpleGraphic.def.lua` into it from `src` of the same PoB release tag | |
+| `POB_MCP_HOME` | Cache for PoB and logs | `~/.cache/pobpoe2mcp` |
+| `POB_MCP_DATA` | Directory for `engine.log` | `data` in `POB_MCP_HOME` |
+| `POB_MCP_TIMEOUT` | Seconds per engine call | `300` |
+| `POB_MCP_NO_PATCH` | `1` turns the [data patch](docs/rotation.md#data-patch) off | |
+
+## Tools
+
+| Tool | Purpose |
+|---|---|
+| `new_build`, `load_build`, `save_build`, `export_code` | Start, load, save and export a build (XML or PoB code) |
+| `set_character` | Class, ascendancy, level |
+| `search_nodes`, `alloc_nodes`, `dealloc_nodes`, `get_tree` | Passive tree with automatic pathing |
+| `node_power` | Rank unallocated nodes by gain in any stat |
+| `search_gems`, `set_skills`, `get_skills` | Gems, supports, socket groups |
+| `search_items`, `equip_item`, `list_items` | Uniques, bases, equipment from item text |
+| `weapon_sets` | Weapon sets 1-3 and the skills bound to them |
+| `set_config`, `list_config_options` | Configuration tab and custom modifiers |
+| `get_stats` | Any PoB output value |
+| `rotation_dps` | Peak and rotation average of any skill, by damage part |
+| `cyclone_dps` | `rotation_dps` for Cyclone |
+| `engine_info`, `eval_lua` | Versions and applied patch; debugging |
+
+One build is held in memory. Every change recalculates it and reports what PoB did not accept.
+
+`eval_lua` runs arbitrary Lua with your user's permissions. Allow it only for clients you trust.
+
+## CLI
+
+Install the command with `uv tool install git+https://github.com/svitkovsergey/pobpoe2mcp`.
+
+```
+pob-cli info
+pob-cli tools
+pob-cli call search_nodes query="max life" type=notable limit=5
+pob-cli run examples/cyclone_l90.json --out result.json --quiet
+pob-cli run step.json --build my.xml --save my.xml
+```
+
+`run` executes a JSON list of `{"tool": ..., "args": {...}}` in one engine process. `--build` loads a build before the calls, `--save` saves it afterwards. Clone the repository to run the [examples](examples).
+
+## Skill
+
+```
+/pobpoe2mcp:poe2-build 'Duelist' 'Cyclone'
+```
+
+The skill researches the current meta and patch, measures every choice in PoB, audits the result and delivers layouts for each level stage, three gear sets and import codes. [A Cyclone Duelist](skills/poe2-build/references/example-cyclone-duelist.md) is a complete example.
+
+## Rotations
+
+PoB computes each stat set of a skill separately. `rotation_dps` combines them: PoB supplies the hits with all modifiers, a skill profile supplies rates and timing. The skill must be in the main socket group.
+
+```
+pob-cli call rotation_dps profile=cyclone scenario=boss --build my.xml
+```
+
+`cyclone` is bundled; pass a profile object for any other skill. Formulas, profile format, scenarios and the data patch are described in [docs/rotation.md](docs/rotation.md).
+
+## Limitations
+
+- The PoB GUI opens saved builds but shows neither rotations nor the effects of the data patch.
+- Timeless jewels are not calculated: the headless engine cannot read their data.
+- The engine makes no network requests: no import by link, no trade search.
+- PoB has no unique swords. Equip them as item text.
+- PoB 0.26.0 renamed many sword bases. Swords with an old base name disappear when an older build is loaded.
+
+## Versions
+
+Server, plugin and skill share one version, with a git tag `vX.Y.Z`. `engine_info` returns it as `serverVersion`; [CHANGELOG.md](CHANGELOG.md) lists the changes.
+
+- **Minor**: new features, changed numbers or a new pinned PoB release.
+- **Patch**: fixes, including corrections to the skill.
+
+Versions 0.x do not promise backward compatibility. How a version is made: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Development
+
+```
+git clone https://github.com/svitkovsergey/pobpoe2mcp
+cd pobpoe2mcp
+uv run python tests/setup_checks.py
+uv run python tests/verify.py
+uv run python tests/mcp_handshake.py
+uv run python tests/cyclone_checks.py
+uv run python tests/skill_checks.py
+```
+
+The numbers in the tests are those of PoB 0.26.0.
+
+## License
+
+[MIT](LICENSE). Path of Building is a separate MIT-licensed project by the Path of Building Community and is not included here; see [NOTICE](NOTICE). Not affiliated with Grinding Gear Games.

@@ -1,0 +1,58 @@
+{
+  "description": "Cyclone (Duelist): constant spin, blood waves and sand disks during the stance window. Rates and durations are read from PoB's own skill data.",
+  "skill_id": "CyclonePlayer",
+  "window_s": {"stat": "cyclone_empower_duration_ms", "scale": 0.001},
+  "setup": {"skills": ["Engage", "Gladiator's Prowess"], "fallback_s": 1.5},
+  "parts": [
+    {"name": "spin", "stat_set": 1, "output": "TotalDPS", "outside_window": true},
+    {
+      "name": "wave", "stat_set": 3, "mode": "blood", "output": "AverageDamage",
+      "interval_s": {"stat": "cyclone_blood_coating_wave_frequency_ms", "scale": 0.001},
+      "per_emission": {"stat": "blood_slash_number_of_waves"},
+      "rate_scales_with_speed": true,
+      "hits": 1
+    },
+    {
+      "name": "disk", "stat_set": 2, "mode": "sand", "output": "AverageDamage",
+      "interval_s": {"stat": "cyclone_sand_coating_disk_frequency_ms", "scale": 0.001},
+      "per_emission": {"stat": "sand_disk_base_number_of_disks_to_create"},
+      "rate_scales_with_speed": false,
+      "hits": 3,
+      "max_hits": {"duration_output": "Duration", "every_s": {"stat": "sand_disk_hit_frequency_ms", "scale": 0.001}}
+    },
+    {
+      "name": "bleed", "stat_set": 3, "mode": "blood", "output": "BleedDPS", "tail_output": "BleedDuration",
+      "applications": {"from": "wave", "config": "multiplierBleedsOnEnemy"}
+    }
+  ],
+  "surfaces": {
+    "ignited": "cycloneIgnitedGround",
+    "shocked": "cycloneShockedGround",
+    "chilled": "cycloneChilledGround"
+  },
+  "scenarios": {
+    "boss": {
+      "config": {"bannerPlanted": true, "multiplierRage": 30, "enemyMultiplierEnemyPresenceSeconds": 20, "enemyDistance": 15,
+                 "buffOnslaught": false, "conditionKilledRecently": false, "multiplierKilledRecently": 0},
+      "parts": {"disk": {"hits": 2}},
+      "extra_more": [{"name": "War Banner uptime 75% (manual)", "more_pct": -5.7110221529139}]
+    },
+    "clear": {
+      "config": {"bannerPlanted": true, "multiplierRage": 44, "enemyMultiplierEnemyPresenceSeconds": 0, "enemyDistance": 15,
+                 "buffOnslaught": true, "conditionKilledRecently": true, "multiplierKilledRecently": 10},
+      "parts": {"disk": {"hits": 3}}
+    },
+    "pessimistic_boss": {
+      "config": {"bannerPlanted": false, "multiplierRage": 0, "enemyMultiplierEnemyPresenceSeconds": 0, "enemyDistance": 15,
+                 "buffOnslaught": false, "conditionKilledRecently": false, "multiplierKilledRecently": 0, "conditionEnemyShocked": false},
+      "parts": {"disk": {"hits": 2}},
+      "surface": "none"
+    },
+    "pessimistic_clear": {
+      "config": {"bannerPlanted": false, "multiplierRage": 0, "enemyMultiplierEnemyPresenceSeconds": 0, "enemyDistance": 15,
+                 "buffOnslaught": true, "conditionKilledRecently": true, "multiplierKilledRecently": 10, "conditionEnemyShocked": false},
+      "parts": {"disk": {"hits": 3}},
+      "surface": "none"
+    }
+  }
+}

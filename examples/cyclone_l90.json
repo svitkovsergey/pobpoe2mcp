@@ -1,0 +1,13 @@
+[
+  {"tool": "new_build", "args": {"class_name": "Duelist", "ascendancy": "Master at Arms", "level": 90, "name": "Cyclone L90 example"}},
+  {"tool": "alloc_nodes", "args": {"nodes": ["Overwhelm", "Colossal Weapon", "Singular Purpose", "Battle Dance", "Focused Channel", "Perpetual Motion"], "attribute": "Strength"}},
+  {"tool": "alloc_nodes", "args": {"nodes": ["Weapon Mastery: Conviction"]}},
+  {"tool": "equip_item", "args": {"slot": "Weapon 1", "item_text": "Rarity: Rare\nDoom Edge\nGreatsword\nItem Level: 80\n175% increased Physical Damage\nAdds 33 to 55 Physical Damage\n10% increased Attack Speed"}},
+  {"tool": "set_skills", "args": {"groups": [{"skill": "Cyclone", "level": 20, "quality": 20, "supports": ["Burgeon II", "Close Combat II", "Rapid Attacks II", "Ancestral Call II", "Momentum"]}]}},
+  {"tool": "set_config", "args": {"values": {"momentumDamage": true, "multiplierChannelling": 2, "enemyDistance": 10, "enemyIsBoss": "Pinnacle"}, "custom_mods": "+150 to Strength\n+150 to Dexterity"}},
+  {"tool": "get_stats", "args": {"preset": "offence", "keys": ["MainHand.PhysicalMin", "MainHand.PhysicalMax"]}},
+  {"tool": "weapon_sets", "args": {}},
+  {"tool": "cyclone_dps", "args": {}},
+  {"tool": "cyclone_dps", "args": {"ground": "chilled", "ground_chance": 100}},
+  {"tool": "cyclone_dps", "args": {"stance": "blood", "setup_s": 2.0, "cycle_s": 10, "disk_hits_per_target": 2, "extra_more": [{"name": "Overchannel (manual, 15% more after 1.5 s)", "more_pct": 15}]}}
+]

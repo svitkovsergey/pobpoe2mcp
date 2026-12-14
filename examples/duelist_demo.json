@@ -1,0 +1,36 @@
+[
+  {"tool": "engine_info"},
+  {"tool": "new_build", "args": {"class": "Duelist", "ascendancy": "Master at Arms", "level": 90}},
+
+  {"tool": "alloc_nodes", "args": {
+    "nodes": ["Guts and Glory", "Untouchable", "Unerring Impact", "Hard to Kill", "Armed to the Teeth", "Heavy Weaponry", "Cruel Methods"],
+    "attribute": "Strength"
+  }},
+  {"tool": "alloc_nodes", "args": {"nodes": ["Pit Fighter", "Manifold Master", "Karui Artefacts"]}},
+  {"tool": "get_tree", "args": {"stats": false}},
+
+  {"tool": "equip_item", "args": {"slot": "Weapon 1", "item_text":
+    "Rarity: RARE\nDoom Smasher\nRuination Maul\nQuality: 20\nImplicits: 0\n150% increased Physical Damage\nAdds 30 to 55 Physical Damage\n15% increased Attack Speed\n+40 to Strength"}},
+  {"tool": "equip_item", "args": {"slot": "Body Armour", "item_text":
+    "Rarity: RARE\nDoom Shell\nThane Mail\nQuality: 20\nImplicits: 0\n+150 to maximum Life\n80% increased Armour and Evasion\n+35% to Fire Resistance\n+35% to Cold Resistance\n+30 to Strength"}},
+  {"tool": "equip_item", "args": {"slot": "Helmet", "item_text":
+    "Rarity: RARE\nDoom Crown\nGladiatorial Helm\nQuality: 20\nImplicits: 0\n+120 to maximum Life\n+35% to Lightning Resistance\n+25% to Chaos Resistance\n+30 to Dexterity"}},
+  {"tool": "equip_item", "args": {"slot": "Ring 1", "item_text":
+    "Rarity: RARE\nDoom Loop\nGold Ring\nImplicits: 0\n+80 to maximum Life\n+30% to Fire Resistance\n+30% to Cold Resistance\n+30% to Lightning Resistance\n+25 to Dexterity"}},
+  {"tool": "equip_item", "args": {"slot": "Belt", "item_text":
+    "Rarity: RARE\nDoom Strap\nHeavy Belt\nImplicits: 0\n+100 to maximum Life\n+40 to Strength\n+30 to Dexterity"}},
+
+  {"tool": "set_skills", "args": {"groups": [
+    {"label": "Main", "main": true, "include_in_full_dps": true,
+     "skill": "Sunder", "level": 20, "quality": 20,
+     "supports": ["Brutality II", "Rapid Attacks II", "Close Combat II"]},
+    {"label": "Herald", "skill": "Herald of Blood", "level": 20}
+  ]}},
+
+  {"tool": "set_config", "args": {"values": {"enemyIsBoss": "Pinnacle", "useFrenzyCharges": false}}},
+  {"tool": "get_stats", "args": {"preset": "core"}},
+  {"tool": "node_power", "args": {"stat": "CombinedDPS", "top_n": 5, "max_distance": 5}},
+
+  {"tool": "save_build", "args": {"xml_path": "builds/demo_duelist.xml"}},
+  {"tool": "export_code", "args": {"code_path": "builds/demo_duelist.code.txt"}}
+]

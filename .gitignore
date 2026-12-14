@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+
+# local engine data, results and Path of Building itself
+.pobdata/
+builds/
+*_result.json
+*.log
+*.zip
+pob2/
+
+# local Claude Code settings
+.mcp.json
+.claude/

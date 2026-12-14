@@ -1,0 +1,247 @@
+"""Cyclone checks on PoB 0.26.0: native skill data plus the gaps filled by data_patch.lua.
+
+    uv run python tests/cyclone_checks.py [--json out.json]
+
+1. Manual reconciliation: normal Greatsword (81-190, 1.00 APS), no tree, Cyclone 20/0:
+   hit before mitigation = (81-190) x 0.56, speed = 1.00 x 3.3.
+2. Supports that matter for Cyclone: PoB applies each one and
+   the spin DPS changes by the expected factor. Enemy armour is set to 0 so that physical hits are
+   not reduced non-linearly and the ratios are exact.
+3. Dual wield: two identical one-hand swords give 35% less attack speed per hand (x0.65) and both hands hit.
+4. Weapon sets: a third set, binding a skill to a set, passive points per set.
+5. Data patch: Melee/Area modifiers, elemental ground.
+6. rotation_dps and its cyclone_dps shortcut.
+Exit code 0 when every check passes.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+from pob_mcp import PobError
+from pob_mcp.tools import PobTools
+
+ATTRS = "+300 to Strength\n+300 to Dexterity"
+BASE_CFG = {"enemyArmour": 0}
+SWORD_2H = "Rarity: Normal\nGreatsword"
+EXAMPLE = Path(__file__).parents[1] / "skills/poe2-build/assets/cyclone-final_95.pob.txt"
+WMIN, WMAX, WAPS = 81, 190, 1.0   # native base (poe2db.tw/us/Greatsword)
+
+# name, extra config, expected factor on spin TotalDPS (None = only report), expected speed factor, note
+SUPPORTS = [
+    ("Burgeon II", {"multiplierChannelling": 2}, 1.40, 1.0, "20% more per second channelled, cap 40%; channelling 2 s"),
+    ("Close Combat II", {"enemyDistance": 10}, 1.30, 1.0, "30% more at <=1 m, falling to 0 at 3.5 m (PoB DistanceRamp); enemyDistance 10 = 1 m"),
+    ("Rapid Attacks II", {}, 1.20, 1.20, "20% increased attack speed"),
+    ("Ancestral Call II", {}, 1.0, 1.0, "applied, but PoB CalcOffence skips Ancestral Call for Channel skills; manual: x(1 + bonus x min(1, 1/(Speed x 3 s)))"),
+    ("Momentum", {"momentumDamage": True}, 1.40, 1.0, "40% more after moving 2 m during the skill"),
+    ("Brutality II", {}, 1.30, 1.0, "gain 30% of damage as extra Physical, 50% less Elemental"),
+    ("Pure Brutality", {}, 1.30, 1.0, "30% more Physical, no Elemental/Chaos"),
+    ("Heft", {}, (WMIN + WMAX * 1.3) / (WMIN + WMAX), 1.0, "30% more maximum Physical"),
+    ("Heavy Swing", {}, 1.35 * 0.90, 0.90, "35% more melee Physical, 10% less attack speed"),
+    ("Mobility", {}, 1.0, 1.0, "movement only"),
+    ("Magnified Area II", {}, 1.0, 1.0, "area only"),
+    ("Expanse", {}, None, None, "100% increased area but adds an 8 s cooldown; PoB then counts one Cyclone use per 8 s, "
+                                 "which is meaningless for a channelled skill - do not link it in PoB, treat it as area only"),
+    ("Elemental Armament II", {}, 1.0, 1.0, "25% more Elemental: 0 on a pure physical hit"),
+    ("Stoicism II", {"stoicismSeconds": 6}, 1.30, 1.0, "5% more per second up to 30%; 6 s"),
+    ("Vorana's Siege", {"conditionEnemyIsolated": True}, 1.25, 1.0, "25% more vs isolated"),
+]
+# supports that need Rage: baseline Cyclone + Rage II with 30 Rage (30% more attack damage from Rage)
+RAGE_SUPPORTS = [
+    ("Rageforged II", {"multiplierRage": 30}, 1.35, 1.0, "35% more when 10 Rage is consumed"),
+    ("Rage III", {"multiplierRage": 20}, 1.10, 1.10, "10% attack speed while not at maximum Rage; vs Rage II baseline"),
+    ("Medved's Felling", {"multiplierRage": 30}, None, None, "PoB 0.26 has no stat map for its attack speed per Rage: PoB shows x1"),
+]
+# gems exist in PoB 0.26, but their main effect has no stat map: PoB shows x1, use extra_more
+UNMAPPED = ["Overchannel", "Wind Blades", "Open Wound II", "Bloodthirst", "Vampirism"]
+
+KEYS = ["TotalDPS", "AverageHit", "AverageDamage", "Speed", "HitChance", "CritChance", "MainHand.PhysicalMin", "MainHand.PhysicalMax"]
+
+
+def stats(t: PobTools) -> dict:
+    s = t.get_stats(preset="", keys=KEYS)
+    return {k: s["stats"].get(k) for k in KEYS}
+
+
+def main() -> int:
+    out: dict = {"checks": [], "supports": []}
+    failures = []
+
+    def check(name: str, ok: bool, detail: str) -> None:
+        out["checks"].append({"check": name, "ok": ok, "detail": detail})
+        print(("PASS " if ok else "FAIL ") + name + ": " + detail)
+        if not ok:
+            failures.append(name)
+
+    t = PobTools()
+    try:
+        # ---------------------------------------------------------------- 1. reconciliation
+        t.new_build("Duelist", level=90)
+        t.equip_item("Weapon 1", item_text=SWORD_2H)
+        t.set_config(values=BASE_CFG, custom_mods=ATTRS)
+        t.set_skills([{"skill": "Cyclone", "level": 20}])
+        bd = t.eval_lua(
+            "local bd = build.calcsTab.calcsEnv.player.breakdown; return bd and bd.MainHand and bd.MainHand.Physical")["value"]
+        s0 = stats(t)
+        exp_min, exp_max = WMIN * 0.56, WMAX * 0.56
+        exp_speed = WAPS * 3.3
+        check("reconcile: speed = 1.00 x 3.3", abs(s0["Speed"] - exp_speed) < 0.01, f"PoB {s0['Speed']} vs {exp_speed:.3f}")
+        check("reconcile: hit min/max = (81-190) x 0.56", abs(s0["MainHand.PhysicalMin"] - exp_min) < 0.6 and abs(s0["MainHand.PhysicalMax"] - exp_max) < 0.6,
+              f"PoB {s0['MainHand.PhysicalMin']}-{s0['MainHand.PhysicalMax']} vs {exp_min:.2f}-{exp_max:.2f} (enemy armour 0)")
+        avg = (exp_min + exp_max) / 2
+        crit = (s0["CritChance"] or 0) / 100
+        exp_dps = avg * (1 + crit * 1.0) * exp_speed  # PoE2 base crit bonus +100%
+        check("reconcile: DPS = avg hit x (1 + crit x 100%) x speed", abs(s0["TotalDPS"] - exp_dps) / exp_dps < 0.01,
+              f"PoB {s0['TotalDPS']} vs {exp_dps:.2f} (avg {avg:.2f}, crit {crit*100:.1f}%)")
+        out["reconcile"] = {"pob": s0, "breakdown": bd, "expected": {"min": exp_min, "max": exp_max, "speed": exp_speed, "dps": exp_dps}}
+
+        # per stat set hit multipliers
+        for idx, mult, label in ((2, 0.31, "Sand-Enhanced"), (3, 2.18, "Blood-Enhanced")):
+            t.eval_lua("local g = build.skillsTab.socketGroupList[build.mainSocketGroup].gemList[1]; g.statSet = g.statSet or {}; "
+                       f"g.statSetCalcs = g.statSetCalcs or {{}}; g.statSet.CyclonePlayer = {idx}; g.statSetCalcs.CyclonePlayer = {idx}", recalc=True)
+            si = stats(t)
+            check(f"reconcile: {label} hit = (81-190) x {mult}", abs(si["MainHand.PhysicalMin"] - WMIN * mult) < 0.6 and abs(si["MainHand.PhysicalMax"] - WMAX * mult) < 0.6,
+                  f"PoB {si['MainHand.PhysicalMin']}-{si['MainHand.PhysicalMax']} vs {WMIN*mult:.2f}-{WMAX*mult:.2f}")
+        t.eval_lua("local g = build.skillsTab.socketGroupList[build.mainSocketGroup].gemList[1]; g.statSet.CyclonePlayer = 1; g.statSetCalcs.CyclonePlayer = 1", recalc=True)
+
+        # ---------------------------------------------------------------- 2. supports
+        def run_support(name, cfg, expect, expect_speed, note, base_supports):
+            t.set_config(values={**BASE_CFG, **cfg}, custom_mods=ATTRS)
+            t.set_skills([{"skill": "Cyclone", "level": 20, "supports": base_supports}])
+            b = stats(t)
+            r = t.set_skills([{"skill": "Cyclone", "level": 20, "supports": base_supports + [name]}])
+            active = r["groups"][r["mainSocketGroup"] - 1]["activeSkills"][0]  # weapons add their own groups first
+            applied = name in active["appliedSupports"]
+            w = stats(t)
+            ratio = w["TotalDPS"] / b["TotalDPS"] if b["TotalDPS"] else None
+            sratio = w["Speed"] / b["Speed"] if b["Speed"] else None
+            rec = {"support": name, "applied": applied, "config": cfg, "baseline": base_supports, "dpsBefore": b["TotalDPS"],
+                   "dpsAfter": w["TotalDPS"], "ratio": round(ratio, 4) if ratio else None, "speedRatio": round(sratio, 4) if sratio else None,
+                   "expected": round(expect, 4) if expect else None, "note": note}
+            out["supports"].append(rec)
+            check(f"support {name} applied", applied, f"applied supports: {active['appliedSupports']}")
+            if expect is not None and ratio is not None:
+                check(f"support {name} DPS x{expect:.3f}", abs(ratio / expect - 1) < 0.01, f"{b['TotalDPS']} -> {w['TotalDPS']} (x{ratio:.4f}); {note}")
+            if expect_speed is not None and sratio is not None:
+                check(f"support {name} speed x{expect_speed:.2f}", abs(sratio - expect_speed) < 0.005, f"{b['Speed']} -> {w['Speed']}")
+            t.set_config(reset=list(cfg.keys())) if cfg else None
+
+        for name, cfg, expect, es, note in SUPPORTS:
+            run_support(name, cfg, expect, es, note, [])
+        for name, cfg, expect, es, note in RAGE_SUPPORTS:
+            run_support(name, cfg, expect, es, note, ["Rage II"])
+        # Rage II itself: 30 Rage = 30% more attack damage
+        run_support("Rage II", {"multiplierRage": 30}, 1.30, 1.0, "Rage: 1% more attack damage per Rage, 30 Rage", [])
+
+        for name in UNMAPPED:
+            run_support(name, {}, 1.0, 1.0, "no stat map in PoB 0.26; account for it with extra_more", [])
+
+        # ---------------------------------------------------------------- 3. dual wield
+        bases = t.search_items("", kind="base", item_type="One Hand Sword", limit=1)["items"]
+        one_hand = bases[0]["name"]
+        t.set_config(values=BASE_CFG, custom_mods=ATTRS)
+        t.equip_item("Weapon 1", item_text=f"Rarity: Normal\n{one_hand}")
+        t.set_skills([{"skill": "Cyclone", "level": 20}])
+        single = stats(t)
+        t.equip_item("Weapon 2", item_text=f"Rarity: Normal\n{one_hand}")
+        dual = stats(t)
+        mh = t.get_stats(preset="", keys=["MainHand.Speed", "OffHand.Speed", "MainHand.TotalDPS", "OffHand.TotalDPS"])["stats"]
+        aps = bases[0]["weapon"]["AttackRateBase"]
+        check("dual wield: 35% less attack speed per hand", abs(mh["MainHand.Speed"] - aps * 3.3 * 0.65) < 0.01,
+              f"{one_hand} APS {aps}: one sword {single['Speed']} (= {aps}x3.3), dual main hand {mh['MainHand.Speed']} = {aps}x3.3x0.65 = {aps*3.3*0.65:.3f}; "
+              f"both hands hit: total {dual['TotalDPS']} = MH {mh.get('MainHand.TotalDPS')} + OH {mh.get('OffHand.TotalDPS')}")
+        out["dualWield"] = {"weapon": one_hand, "aps": aps, "single": single, "dual": dual, "hands": mh}
+
+        # ---------------------------------------------------------------- 4. weapon sets
+        t.new_build("Duelist", ascendancy="Master at Arms", level=90)
+        t.alloc_nodes(["Manifold Master"])  # "Gain an additional Weapon Set"
+        t.set_config(values=BASE_CFG, custom_mods=ATTRS)
+        t.set_skills([{"skill": "Cyclone", "level": 20}])
+        ws = t.weapon_sets(items=[{"set": 1, "slot": "Weapon 1", "item_text": f"Rarity: Normal\n{one_hand}"},
+                                  {"set": 1, "slot": "Weapon 2", "item_text": f"Rarity: Normal\n{one_hand}"},
+                                  {"set": 2, "slot": "Weapon 1", "item_text": SWORD_2H}])
+        s_set1 = stats(t)
+        main = next(g["index"] for g in ws["skillGroups"] if g["main"])
+        ws2 = t.weapon_sets(skill_groups=[{"group": main, "sets": [2]}])
+        s_set2 = stats(t)
+        check("weapon sets: Manifold Master gives 3 sets", ws["weaponSetCount"] == 3, f"weaponSetCount {ws['weaponSetCount']}")
+        check("weapon sets: group bound to set 2 uses the 2H sword", ws2["calcWeaponSet"] == 2 and abs(s_set2["Speed"] - WAPS * 3.3) < 0.01,
+              f"active set {ws2['activeSet']}, calc set {ws2['calcWeaponSet']}; speed set1 (dual {one_hand}) {s_set1['Speed']} -> set2 (Greatsword) {s_set2['Speed']}")
+        ws3 = t.weapon_sets(skill_groups=[{"group": main, "sets": [1, 2, 3]}], active_set=1)
+        r = t.alloc_nodes(["Overwhelm"], weapon_set=2)
+        pts = r["points"]
+        check("weapon sets: weapon-set passive points are counted per set", pts["weaponSet2Used"] > 0 and pts["weaponSet1Used"] == 0,
+              f"set1 {pts['weaponSet1Used']}, set2 {pts['weaponSet2Used']}, max per set {pts['weaponSetMax']}")
+        out["weaponSets"] = {"afterEquip": ws, "boundToSet2": ws2, "allSets": ws3, "points": pts}
+
+        # ---------------------------------------------------------------- 5. gaps filled by data_patch.lua
+        t.new_build("Duelist", level=90)
+        t.equip_item("Weapon 1", item_text=SWORD_2H)
+        t.set_config(values=BASE_CFG, custom_mods=ATTRS)
+        t.set_skills([{"skill": "Cyclone", "level": 20}])
+        plain = stats(t)["TotalDPS"]
+        for mod in ("Melee", "Area"):
+            t.set_config(custom_mods=ATTRS + f"\n100% increased {mod} Damage")
+            r = stats(t)["TotalDPS"] / plain
+            check(f"patch: 100% increased {mod} Damage doubles Cyclone", abs(r - 2) < 0.02, f"x{r:.3f}")
+        t.set_config(custom_mods=ATTRS, values={**BASE_CFG, "enemyLightningResist": 0, "cycloneShockedGround": 100})
+        r = stats(t)["TotalDPS"] / plain
+        check("patch: Shocked Ground adds 50% as Lightning", abs(r - 1.5) < 0.02, f"x{r:.3f}")
+        t.set_config(reset=["cycloneShockedGround"])
+
+        # ---------------------------------------------------------------- 6. rotation_dps
+        a = t.cyclone_dps(disk_hits_per_target=2, setup_s=1, setup_dps=100)
+        b = t.rotation_dps("cyclone", setup_s=1, setup_dps=100, parts={"disk": {"hits": 2}})
+        check("rotation: cyclone_dps is rotation_dps with the cyclone profile", a["rotationAverageDps"] == b["rotationAverageDps"],
+              f"{a['rotationAverageDps']} vs {b['rotationAverageDps']}")
+        p = b["parts"]
+        exp = p["wave"]["perHit"] / 0.62
+        check("rotation: wave = hit x 1/0.62 s", abs(p["wave"]["dps"] - exp) / exp < 0.001, f"{p['wave']['dps']} vs {exp:.1f}")
+        exp = p["disk"]["perHit"] / 0.333 * 2
+        check("rotation: disk = hit x 1/0.333 s x 2, max 8 hits", abs(p["disk"]["dps"] - exp) / exp < 0.002 and p["disk"]["maxHitsPerTarget"] == 8,
+              f"{p['disk']['dps']} vs {exp:.1f}, max {p['disk']['maxHitsPerTarget']}")
+        total = sum(x["dps"] for x in p.values())
+        exp = (total * 6 + 100 + p["bleed"]["dps"] * 1) / 7
+        check("rotation: average over 1 s setup + 6 s window + Bleeding tail", abs(b["rotationAverageDps"] - exp) < 0.5, f"{b['rotationAverageDps']} vs {exp:.1f}")
+        before = t.list_config_options(only_set=True, limit=500)["options"]
+        s = t.rotation_dps("cyclone", scenario="boss")
+        check("rotation: a scenario changes the result and restores the config",
+              s["rotationAverageDps"] != b["rotationAverageDps"] and t.list_config_options(only_set=True, limit=500)["options"] == before,
+              f"boss {s['rotationAverageDps']}")
+        def rejected(**kwargs) -> str:
+            try:
+                t.rotation_dps(**{"profile": "cyclone", **kwargs})
+            except PobError as exc:
+                return str(exc)
+            return ""
+        for name, kwargs in {"part": {"parts": {"disks": {"hits": 2}}}, "mode": {"modes": ["both"]}, "applies_to": {"extra_more": [{"more_pct": 5, "applies_to": ["x"]}]},
+                             "config option": {"config": {"multiplierRagee": 1}}, "surface": {"surface": "wet"}, "cycle": {"setup_s": 9, "cycle_s": 5}}.items():
+            message = rejected(**kwargs)
+            check(f"rotation: a wrong {name} is rejected", bool(message), message)
+        check("rotation: the build is unchanged after errors", stats(t)["TotalDPS"] == plain, f"{stats(t)['TotalDPS']} vs {plain}")
+        # any other skill needs only data: an inline profile
+        t.set_skills([{"skill": "Engage", "level": 20}])
+        e = t.rotation_dps({"skill_id": "EngagePlayer", "parts": [{"name": "hit", "stat_set": 1, "output": "TotalDPS"},
+                                                                   {"name": "blast", "stat_set": 2, "output": "AverageDamage", "interval_s": 2}]}, window_s=4)
+        exp = stats(t)["TotalDPS"] + e["parts"]["blast"]["perHit"] / 2
+        check("rotation: inline profile for another skill", abs(e["rotationAverageDps"] - exp) < 1, f"{e['rotationAverageDps']} vs {exp:.1f}")
+
+        # the example of the skill: its numbers must come out of the box
+        t.load_build(pob_code=EXAMPLE.read_text(encoding="utf-8").strip())
+        for scenario, surface, exp in (("boss", "shocked", 887921), ("clear", "shocked", 1033450), ("pessimistic_boss", None, 392251)):
+            got = t.rotation_dps("cyclone", scenario=scenario, surface=surface)["rotationAverageDps"]
+            check(f"skill example: {scenario}", round(got) == exp, f"{got} vs {exp}")
+    finally:
+        t.engine.close()
+
+    if "--json" in sys.argv:
+        path = Path(sys.argv[sys.argv.index("--json") + 1])
+        path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+        print("written", path)
+    print(f"\n{len(out['checks']) - len(failures)}/{len(out['checks'])} checks passed")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,48 @@
+[project]
+name = "pobpoe2mcp"
+version = "0.1.0"
+description = "MCP server and CLI that run the real Path of Building (PoE2) engine headless"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+classifiers = [
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    "mcp>=2.3.0,<3",
+]
+
+[project.scripts]
+pob-mcp = "pob_mcp.server:main"
+pob-cli = "pob_mcp.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
+
+[project.urls]
+Repository = "https://github.com/svitkovsergey/pobpoe2mcp"
+
+[tool.uv.build-backend]
+module-name = "pob_mcp"
+
+[tool.semantic_release]
+allow_zero_version = true
+major_on_zero = false
+version_toml = ["pyproject.toml:project.version"]
+version_variables = [".claude-plugin/plugin.json:version"]
+build_command = 'uv lock --upgrade-package "$PACKAGE_NAME"'
+assets = ["uv.lock"]
+commit_message = "chore(release): v{version}"
+commit_author = "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
+
+[tool.semantic_release.branches.main]
+match = "main"
+
+[tool.semantic_release.changelog]
+exclude_commit_patterns = ['^(build|chore|ci|docs|refactor|style|test)(\(.+\))?:']
+
+[tool.semantic_release.changelog.default_templates]
+mask_initial_release = false
