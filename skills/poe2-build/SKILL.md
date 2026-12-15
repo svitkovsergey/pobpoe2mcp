@@ -42,8 +42,11 @@ For everything else take the default, state it in one line, and go on. Ask only 
 | Ascendancy | Do not ask. Compare the candidates by calculation (section 4) |
 | Budget | Three gear sets: starter, realistic, ceiling. Realistic is the main one |
 | Priorities | Damage, then speed, then survivability, with minimum defences that must not be traded for damage |
-| Stages | Levels 60, 75, 80, 90, 95. Levels 1–60 are one starting stage, as a short text plan without calculations |
+| Final level | 95, or the level the user names. Drop the stages above it and use that level in file names (`final_90`) |
+| Stages | Levels 60, 75, 80, 90 and the final level. Levels 1–60 are one starting stage, as a short text plan without calculations |
 | Language of the deliverables | The user's. Keep game terms in English |
+
+**Narrow requests.** For a question about one choice (supports, anoint, a unique, a DPS check) or a pasted build, do only what it needs: check the engine, load the build or build the consensus, model the skill, measure the choice in the four profiles, and run the audit checklist on the result. Read the class and skill from a pasted build. Offer the full plan at the end.
 
 ## 2. Check the engine
 
@@ -60,20 +63,20 @@ Call `engine_info` of the `pob` MCP server. This skill uses the bare tool names;
 **Command line.** Some steps need `pob-cli`. Run it from the same source as the `pob` server:
 
 ```
-uvx --from "<source>" pob-cli <command>
+uvx --from "<source>" pob-cli --pob-dir "<pobDir>" <command>
 ```
 
-`<source>` is the `--from` value of the `pob` server entry; with the Claude Code plugin, it is the plugin folder, two levels above this skill's folder. If you cannot find it, use `git+https://github.com/svitkovsergey/pobpoe2mcp@v<serverVersion>` and say so in the report. If a sandbox blocks the command, ask the user to allow it.
+`<source>` is the `--from` value of the `pob` server entry; with the Claude Code plugin, it is the plugin folder, two levels above this skill's folder. If you cannot find it, use `git+https://github.com/svitkovsergey/pobpoe2mcp@v<serverVersion>` and say so in the report. `<pobDir>` is `pobDir` of `engine_info`. Always pass it, except for `setup`. If a sandbox blocks the command, ask the user to allow it.
 
 **Always calculate on the latest PoB release.** Compare `pobVersion` with `tag_name` of `https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest`, which lists final releases only. If the check fails, say so in the report. If a newer release exists, tell the user and switch before calculating:
 
-1. Download it: `pob-cli setup --version X.Y.Z`. The server checks the archive against the SHA-256 that GitHub publishes for the release. If there is none, it stops; use `--sha256` only with a checksum from the PoB project, never one computed from the downloaded file.
+1. Download it: `pob-cli setup --version X.Y.Z` (`tag_name` without the `v`). The server checks the archive against the SHA-256 that GitHub publishes for the release. If there is none, it stops; use `--sha256` only with a checksum from the PoB project, never one computed from the downloaded file.
 2. Test it with the `pobDir` that setup prints: `pob-cli --pob-dir "<pobDir>" info`. It must start. Compare `dataPatch`: steps listed under `skipped` are native now.
-3. Ask the user to set `POB_VERSION` to `X.Y.Z` in the `env` of the `pob` server entry (with the Claude Code plugin: in `env` of `settings.json`), to remove `POB_DIR` if it is set, and to restart the session. Confirm the switch with `engine_info`.
+3. Write the request and the stated defaults to `request.md` in the build folder. Ask the user to set `POB_VERSION` to `X.Y.Z` in the `env` of the `pob` server entry (with the Claude Code plugin: in `env` of `settings.json`), to remove `POB_DIR` if it is set, and to start a new session with "continue the build in <folder>". There, read `request.md`, confirm the switch with `engine_info`, and go on with section 3. If the user does not switch, go on with the current release and name it next to the headline numbers.
 
 If the new release does not start or calculates obviously wrong, stay on the last version that works, quote the error, and write next to the headline numbers that they come from an older PoB. Never mix numbers of two versions.
 
-Install or download anything else only after the user agrees, and never edit PoB's files. Use final PoB releases only, no development builds or branches: their numbers change daily and nobody else can reproduce them. Without a working engine there is no calculation; offer the research alone instead of estimating DPS by hand.
+Install or download anything else only after the user agrees, and never edit PoB's files. Use final PoB releases only: development builds change daily, and nobody can reproduce their numbers. Without a working engine there is no calculation; offer the research alone instead of estimating DPS by hand.
 
 ## 3. Research
 
@@ -84,16 +87,16 @@ Read [references/research.md](references/research.md). Finish both parts and the
 
 **Check which game every source covers.** Path of Exile 1 has gems, uniques and keystones with the same names and different numbers. Take numbers only from `poe.ninja/poe2/…`, `poe2db.tw`, PoE2 patch notes and the `PathOfBuilding-PoE2` repository, and look at the content as well as the address. A guide that does not state the game and the patch is not evidence. For every source in the report, state the game, patch and snapshot date.
 
-**Review the data** (required, one round): an independent reviewer checks it against the sources, as described in [references/research.md](references/research.md#review). A number that is not confirmed does not enter the calculation.
+Without any web access, ask the user once for the import codes of 2–5 good characters and the current game patch. Take game data from PoB only, mark the meta and the patch "not verified" next to the headline, and go on.
 
-Versions are facts to look up on each run. The versions in this skill's example apply only to that run.
+**Review the data** (required, one round): an independent reviewer checks it against the sources, as described in [references/research.md](references/research.md#review). A number that is not confirmed does not enter the calculation.
 
 ## 4. Calculate
 
 Read [references/calculation.md](references/calculation.md) first; it has the workflow and the traps that silently give wrong numbers.
 
-1. **Model the skill.** If PoB's DPS covers the whole skill, use `get_stats`. If the skill has several stat sets, a timed window, a setup phase or secondary hits that PoB lists but does not add up, describe it as data for `rotation_dps`: [references/rotation-profiles.md](references/rotation-profiles.md).
-2. **Define the profiles** before comparing anything: *boss* (average of the first 20 s, the headline), *long fight* (the same boss with everything built up), *clear* and *pessimistic*. Do not change them in the middle of a comparison.
+1. **Model the skill** as a profile for `rotation_dps` ([references/rotation-profiles.md](references/rotation-profiles.md)), also if PoB adds the skill up: then every comparison runs in the same four scenarios.
+2. **Define the profiles** before comparing anything: *boss* (average of the first 20 s, the headline), *long fight* (the same boss once Rage and other fight-long buffs are built up), *clear* and *pessimistic*. Do not change them in the middle of a comparison.
 3. **Baseline**: build the ladder consensus and save it. State all gains relative to it.
 4. **Optimise by measurement**: ascendancy, support gems, Spirit, weapon base, uniques, runes, jewels, permanent campaign choices, anoint, the tree, then defence and utility. Change one thing, measure, keep or revert, log. No measurement, no claim. Every search has a [limit](references/calculation.md#limits): five attempts at most, then take the best and go on.
 5. **Audit** with [references/audit.md](references/audit.md). A result that looks very good needs it most.
@@ -105,7 +108,7 @@ Call `save_build` after every accepted step, with an absolute path: the server d
 
 **Review the calculation** (required, one round): an independent reviewer checks the saved files, as described in [references/audit.md](references/audit.md#review). Fix the findings once, then verify.
 
-**Verify in a fresh process.** A long session can hide state that is not in the files. Write the verification script described in [references/audit.md](references/audit.md) and run it from the build folder in a new engine process, with `pobDir` from `engine_info`:
+**Verify in a fresh process.** A long session can hide state that is not in the files. Write the verification script described in [references/audit.md](references/audit.md) and run it from the build folder in a new engine process:
 
 ```
 uvx --from "<source>" pob-cli --pob-dir "<pobDir>" run control.json --out control_out.json --quiet
@@ -130,4 +133,4 @@ In the final message give the boss, long fight, clear and pessimistic numbers of
 
 ## Example
 
-[references/example-cyclone-duelist.md](references/example-cyclone-duelist.md) is a complete run for a Cyclone Duelist. Read it for the expected depth, or when a step is unclear. Do not reuse its numbers, items or assumptions for another build.
+[references/example-cyclone-duelist.md](references/example-cyclone-duelist.md) is a complete run for a Cyclone Duelist. Read it for the expected depth, or when a step is unclear. Do not reuse its versions, numbers, items or assumptions for another build.

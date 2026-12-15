@@ -14,7 +14,7 @@ Output: `research.md` in the build folder. Mark where each statement comes from:
 
 Signs of PoE1: versions 3.x, coloured or linked gear sockets, "Awakened" supports, utility flasks, a class or ascendancy that is not in `classes` of `engine_info`.
 
-poe.ninja and the patch notes page are drawn by JavaScript. An empty or title-only fetch result does not mean that there is no data; open the page in a browser tool. Major patch notes are long and partly collapsed: expand everything, save the text to a file and search it. If a site refuses automated reading, use another source and do not work around the block.
+poe.ninja and the patch notes page are drawn by JavaScript. An empty or title-only fetch result does not mean that there is no data; open the page in a browser tool. Major patch notes are long and partly collapsed: expand everything, save the text to a file and search it. If a site refuses automated reading, for example with a challenge page such as "Just a moment...", use another source. A browser tool that loads the page normally is not a workaround.
 
 If the ladder cannot be read, ask the user for the filtered page or for import codes of good characters. If the ladder stays unreadable, use guides as the consensus and say in the summary that the meta is not verified.
 
@@ -37,7 +37,7 @@ Read ladder numbers carefully:
 
 - A "main skill" on poe.ninja is any skill with enough supports. Shares therefore add up to more than 100% and include secondary copies.
 - Its DPS is also a PoB number, with the same blind spots. A missing DPS usually means that PoB cannot add the skill up.
-- Resistances, Life and Spirit, on the site and in import codes, **leave out the campaign rewards**: 10 points of each elemental resistance, 20 and 5% Life, 100 Spirit in 1.0. Add them before you call a character uncapped. Spirit on the site is the unreserved amount.
+- Resistances, Life and Spirit on the site **leave out the campaign rewards**: 10 points of each elemental resistance, 20 and 5% Life, 100 Spirit in 1.0. Add them before you call a character uncapped. A build loaded in PoB has the fixed rewards already. Spirit on the site is the unreserved amount.
 - The gem level on a gem does not include bonuses from items.
 - PoB settings differ between characters, so their DPS values are not comparable.
 - Popularity shows what is available and playable, not what is best.

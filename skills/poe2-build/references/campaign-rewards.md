@@ -34,8 +34,8 @@ Total: 24 weapon set passive points, 100 Spirit, 10% to each elemental resistanc
 ## Traps in PoB 0.26
 
 - All eight choices default to "Nothing", so a build silently misses them.
-- All nine fixed stat rewards are on at any level.
-- The 24 quest points are available from level 1, with no warning. Count a stage's points yourself: level − 1 + 4 per finished act.
+- All nine fixed stat rewards are on at any level, also in a loaded import code that does not set them.
+- The tools count quest points by character level, with PoB's act table: 4 points from level 12, 8 from 28, 12 from 44, 16 from 51, 24 from 62. `availableAtLevel` and `remaining` follow it. If the campaign is finished earlier, pass `points` = level − 1 + 24 + extra points to `optimize_tree`.
 - **Seven Pillars (Qimah)** is still in the list, but the 1.0.0 patch notes remove it. Leave it at "Nothing".
 - Two sources have old names: the 5% Life and +40 Spirit are listed under Interlude 2 and 3; in 1.0 they come from Act 5.
 - PoB does not save an option that equals its default. Explicit values disappear when the build is saved again.

@@ -15,7 +15,7 @@ Put everything into `builds/<class>-<skill>/` in the user's project, or where th
 | `baseline.xml`, `profile.json`, `control.json` | To repeat the calculation |
 | `index.html` | Build page |
 
-Replace 95 if the user wants another final level.
+`95` stands for the final level ([SKILL.md](../SKILL.md#1-input)).
 
 Mark every number by origin: PoB, formula on PoB values, or manual estimate. Write for a player who wants to understand the build, not only copy it. Be brief: cut what carries no decision, number or reason.
 
