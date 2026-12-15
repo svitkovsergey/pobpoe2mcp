@@ -159,6 +159,14 @@ def main() -> int:
          "supports": ["Brutality II", "Rapid Attacks II", "Close Combat II"]},
         {"skill": "Herald of Blood"},
     ])
+    groups = t.get_skills()
+    for main_group in (0, 3):
+        try:
+            t.set_skills([{"skill": "Sunder"}, {"skill": "Herald of Blood"}], main_group=main_group)
+            raise AssertionError(f"main_group={main_group} accepted")
+        except PobError:
+            pass
+    assert t.get_skills() == groups, "a rejected set_skills changed the groups"
     t.set_config({"enemyIsBoss": "Pinnacle"})
     st = t.get_stats("core")
     s = st["stats"]
@@ -211,9 +219,26 @@ def main() -> int:
     except PobError as exc:
         print("broken XML ->", exc)
     assert t.get_stats("core")["class"] == "Duelist"
+
+    head("5. points by level, old passive tree")
+    # PoB's act table: 4 quest points at 12, 8 at 28, ... 24 at 62
+    available = {}
+    for level in (10, 30, 62):
+        t.new_build("Duelist", level=level)
+        available[level] = t.get_tree()["points"]["availableAtLevel"]
+    print("availableAtLevel:", available)
+    assert available == {10: 9, 30: 37, 62: 85}
+    t.new_build("Warrior", level=90)
+    t.alloc_nodes(["Heavy Buffer"])
+    t.eval_lua("build.treeTab:ConvertToVersion('0_4', true, false) return 1")
+    with tempfile.TemporaryDirectory() as tmp:
+        t.save_build(str(Path(tmp) / "old.xml"))
+        old = t.load_build(xml_path=str(Path(tmp) / "old.xml"))
+    print("old tree:", old["treeVersion"], [w for w in old["warnings"] if "passive tree" in w])
+    assert any("passive tree 0_4" in w for w in old["warnings"])
     t.engine.close()
 
-    head("5. CLI script end-to-end (separate process)")
+    head("6. CLI script end-to-end (separate process)")
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "out.json"
         cmd = [sys.executable, "-m", "pob_mcp.cli", "run", str(PROJECT / "examples" / "duelist_demo.json"), "--out", str(out), "--quiet", "--compact"]

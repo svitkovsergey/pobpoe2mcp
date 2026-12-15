@@ -51,7 +51,8 @@ for _, t in ipairs({ "Physical", "Lightning", "Cold", "Fire", "Chaos" }) do
 end
 return { skill = ms.activeEffect.grantedEffect.name, label = ms.activeEffect.statSet and ms.activeEffect.statSet.label,
   min = mn, max = mx, speed = o.Speed, avg = o.AverageDamage, total = o.TotalDPS, combined = o.CombinedDPS,
-  wmin = w.PhysicalMin, wmax = w.PhysicalMax, aps = w.AttackRate, disabled = ms.disableReason }
+  wmin = w.PhysicalMin, wmax = w.PhysicalMax, aps = w.AttackRate, disabled = ms.disableReason,
+  double = ms.skillData.doubleHitsWhenDualWielding and true or false }
 """
 
 
@@ -98,6 +99,14 @@ def main() -> int:
                       f"PoB {r['min']:.1f}-{r['max']:.1f} vs {emin:.1f}-{emax:.1f} (weapon {r['wmin']}-{r['wmax']})")
                 check(f"{skill} [{label}]: speed", abs((r["speed"] or 0) - espeed) < 0.01 * espeed + 0.005,
                       f"PoB {r['speed']} vs {espeed:.3f} (APS {r['aps']}, added {ADDED_TIME.get(skill, 0)} s, x{1 + asm / 100:.2f} x{1 + sup / 100:.2f})")
+        sets = t.search_gems("Cyclone", type="active", detail=True, limit=1)["gems"][0].get("statSets", [])
+        check("search_gems lists the stat sets", len(sets) >= 3 and all(s["label"] for s in sets), f"{sets}")
+        ice = t.search_gems("Ice Strike", type="active", detail=True, limit=1)["gems"][0]["statSets"]
+        check("search_gems lists the constant stats", "supplementary_stat_container_attack_speed_+%_final" in ice[1]["constantStats"], f"{ice}")
+        # on the dual-wield build of the last skill: in the game text Haemorrhage's explosion has only the dual-wield penalty
+        t.set_skills([{"skill": "Haemorrhage", "level": 20}])
+        double = {i: t.eval_lua(LUA_SET % (i, i))["value"]["double"] for i in (1, 3)}
+        check("dual wield: Haemorrhage's explosion hits once", double == {1: True, 3: False}, f"{double}")
     finally:
         t.engine.close()
 

@@ -32,14 +32,19 @@
   },
   "scenarios": {
     "boss": {
-      "config": {"bannerPlanted": true, "multiplierRage": 30, "enemyMultiplierEnemyPresenceSeconds": 20, "enemyDistance": 15,
+      "opening_s": 20,
+      "config": {"bannerPlanted": true, "conditionEnemyBleeding": true, "multiplierRage": 30, "enemyMultiplierEnemyPresenceSeconds": 20, "enemyDistance": 15,
                  "buffOnslaught": false, "conditionKilledRecently": false, "multiplierKilledRecently": 0},
       "uptime": {"bannerPlanted": 0.75},
-      "parts": {"disk": {"hits": 2}}
+      "parts": {"disk": {"hits": 2}},
+      "overhead": [
+        {"name": "end of channel", "use_times": {"stat": "channel_end_duration_as_%_of_use_time", "scale": 0.01}},
+        {"name": "placing War Banner", "skill": "War Banner", "seconds": 0.25}
+      ]
     },
     "boss_opening": {
       "opening_s": 20,
-      "config": {"bannerPlanted": true, "enemyDistance": 15, "buffOnslaught": false, "conditionKilledRecently": false, "multiplierKilledRecently": 0},
+      "config": {"bannerPlanted": true, "conditionEnemyBleeding": true, "enemyDistance": 15, "buffOnslaught": false, "conditionKilledRecently": false, "multiplierKilledRecently": 0},
       "uptime": {"bannerPlanted": 0.75},
       "parts": {"disk": {"hits": 2}},
       "overhead": [
@@ -48,21 +53,34 @@
       ]
     },
     "clear": {
-      "config": {"bannerPlanted": true, "multiplierRage": 44, "enemyMultiplierEnemyPresenceSeconds": 0, "enemyDistance": 15,
+      "opening_s": 20,
+      "config": {"bannerPlanted": true, "conditionEnemyBleeding": true, "multiplierRage": 44, "enemyMultiplierEnemyPresenceSeconds": 0, "enemyDistance": 15,
                  "conditionKilledRecently": true, "multiplierKilledRecently": 10},
-      "parts": {"disk": {"hits": 3}}
+      "parts": {"disk": {"hits": 3}},
+      "overhead": [
+        {"name": "end of channel", "use_times": {"stat": "channel_end_duration_as_%_of_use_time", "scale": 0.01}},
+        {"name": "placing War Banner", "skill": "War Banner", "seconds": 0.25}
+      ]
     },
     "pessimistic_boss": {
+      "opening_s": 20,
       "config": {"bannerPlanted": false, "multiplierRage": 0, "enemyMultiplierEnemyPresenceSeconds": 0, "enemyDistance": 15,
                  "buffOnslaught": false, "conditionKilledRecently": false, "multiplierKilledRecently": 0, "conditionEnemyShocked": false},
       "parts": {"disk": {"hits": 2}},
-      "surface": "none"
+      "surface": "none",
+      "overhead": [
+        {"name": "end of channel", "use_times": {"stat": "channel_end_duration_as_%_of_use_time", "scale": 0.01}}
+      ]
     },
     "pessimistic_clear": {
+      "opening_s": 20,
       "config": {"bannerPlanted": false, "multiplierRage": 0, "enemyMultiplierEnemyPresenceSeconds": 0, "enemyDistance": 15,
                  "conditionKilledRecently": true, "multiplierKilledRecently": 10, "conditionEnemyShocked": false},
       "parts": {"disk": {"hits": 3}},
-      "surface": "none"
+      "surface": "none",
+      "overhead": [
+        {"name": "end of channel", "use_times": {"stat": "channel_end_duration_as_%_of_use_time", "scale": 0.01}}
+      ]
     }
   }
 }

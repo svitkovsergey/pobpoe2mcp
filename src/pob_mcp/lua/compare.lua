@@ -48,6 +48,13 @@ local function applyVariant(variant)
 		end
 	end
 	if variant.nodes then
+		local shapeOk = type(variant.nodes) == "table"
+		for key in pairs(shapeOk and variant.nodes or { }) do
+			shapeOk = shapeOk and (key == "add" or key == "remove")
+		end
+		if not shapeOk then
+			fail("nodes must be { add: [...], remove: [...] }")
+		end
 		for _, change in ipairs({ { "remove", API.dealloc_nodes }, { "add", API.alloc_nodes } }) do
 			local nodes = variant.nodes[change[1]]
 			if nodes and nodes[1] then

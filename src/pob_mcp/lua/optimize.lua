@@ -300,9 +300,11 @@ function API.optimize_tree(args)
 	local required, forbidden = resolve(args.required, "required"), resolve(args.forbidden, "forbidden")
 	local model = treeModel(forbidden)
 	local points = lib.pointsInfo()
-	local limit = count(model.current) + (tonumber(args.points) or points.availableAtLevel) - points.used
+	local budget = tonumber(args.points) or points.availableAtLevel
+	local limit = count(model.current) + budget - points.used
 	if limit < 0 then
-		fail("points: %s is less than the %d points in weapon sets and other passives that the search keeps", tostring(args.points), points.used - count(model.current))
+		fail("the budget of %d points (%s) is less than the %d points in weapon sets and other passives that the search keeps", budget,
+			args.points and "points" or "availableAtLevel", points.used - count(model.current))
 	end
 
 	-- ------------------------------------------------------------ objective
