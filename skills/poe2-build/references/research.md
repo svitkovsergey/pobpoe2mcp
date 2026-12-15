@@ -16,7 +16,15 @@ Signs of PoE1: versions 3.x, coloured or linked gear sockets, "Awakened" support
 
 poe.ninja and the patch notes page are drawn by JavaScript. An empty or title-only fetch result does not mean that there is no data; open the page in a browser tool. Major patch notes are long and partly collapsed: expand everything, save the text to a file and search it. If a site refuses automated reading, for example with a challenge page such as "Just a moment...", use another source. A browser tool that loads the page normally is not a workaround.
 
-If the ladder cannot be read, ask the user for the filtered page or for import codes of good characters. If the ladder stays unreadable, use guides as the consensus and say in the summary that the meta is not verified.
+If the ladder cannot be read, invite the user to share a saved selection or imports and continue with patch-matched guides. Label missing shares, medians, prices and real weapon examples as unverified. Use provisional defensive targets and state how you chose them.
+
+## Comparing a supplied guide
+
+Read the visible instructions and any embedded character, tree and stage data. For a saved HTML file, inspect the text and JSON without running its scripts. Verify what an export encodes before loading it. A trade search, tree link and complete PoB build answer different questions.
+
+- Separate the author's recommended alternatives from the equipped example. Check the actual weapon set, ascendancy, curse limit, attributes and Spirit at the stated level. Label the author's displayed stats as such.
+- To isolate a link change, swap the **whole** differing group on the same character and profile. Measure conditional supports with the condition on and off, and check whether the preceding casts leave it active.
+- Compare full rotations only when the sources, timings and costs are known for both. Otherwise name the component measured and the contributions still missing. A hybrid that adds another skill or curse needs its own resource and equipment checks.
 
 ## Part A: the meta on poe.ninja
 

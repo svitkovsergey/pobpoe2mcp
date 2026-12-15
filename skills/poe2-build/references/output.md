@@ -7,7 +7,7 @@ Put everything into `builds/<class>-<skill>/` in the user's project, or where th
 | `README.md` | Summary, versions, main table, assumptions, in-game checks, index |
 | `research.md` | Meta, patches, sources, result of the data review |
 | `final_95.md` | Full layout of the final build with all three gear sets |
-| `leveling.md` | Plan for levels 1–60 |
+| `leveling.md` | Campaign route to the first full build |
 | `stage_<level>.md` | Layout of each earlier stage |
 | `uniques.md` | Unique item recommendations |
 | `measurements.md` | Log of all tests, the chain from the baseline, the audit, result of the calculation review |
@@ -54,10 +54,11 @@ The format:
 
 ## Levels 1 to 60
 
-`leveling.md`, at most a page of text, without checkpoints, damage numbers or import codes:
+`leveling.md` should fit on one page. Use the [tested route](progression.md) and stop at the first full build. Keep detailed measurements in the log:
 
 - what to level with, and when to switch to the main skill;
-- the order of passives, a subset of the stage 60 tree, so that nothing has to be refunded;
+- ordinary point ranges by act, the first useful branches in order, attribute choices and any refunds;
+- early links that work on basic gear and when to add the next support;
 - when to take the ascendancy, and the order of its nodes;
 - key items and levelling uniques, with their level;
 - permanent campaign choices: where, and what to take.
@@ -84,7 +85,7 @@ One self-contained, interactive HTML file, `index.html` in the build folder, for
 4. **Tree and ascendancy** in the order of allocation.
 5. **Items** of the three gear sets by slot, and the upgrade order. Next to the headline: the result without the most expensive item. If there is a second scheme or an expensive variant, one comparison table and which to take at which budget.
 6. **Unique items**: what to take and what to skip, one number each.
-7. **Levels 1–60** in a few lines, then the **stages**: what to run at each level, with its numbers, and the **permanent campaign choices** (act, quest, what to take, one number).
+7. **Progression** by act and stage, with the **permanent campaign choices** (act, quest, what to take, one number). Show the next passives, gem changes, resource requirements and gear upgrades for the selected step.
 8. **Assumptions** that could change a decision, and **what to check in the game**.
 9. **Import codes** with copy buttons.
 10. **Sources**: links with game, patch and date.
@@ -101,6 +102,10 @@ Keep these in the `.md` files; the page neither retells them nor refers to them:
 
 Make it readable on a phone and in light and dark mode, and load nothing from other hosts. It must work when opened from disk (`file://`), including the copy buttons: if the browser blocks the clipboard, select the code instead.
 
+Drive the stage, budget and boss/clear selectors from the same verified records as the tables and imports. Show which support or weapon changes. Label what the displayed DPS counts, the main condition and any competing use of the same time or resource. Give the shortest path from copying the code to importing it in PoB.
+
+For a visual guide, embed available icons and a zoomable tree with node details. Highlight earlier and newly allocated nodes separately. A numbered step should reveal the connected path up to that point. Include small nodes, sockets and keystones in the lookup. Keep ascendancy points separate. If art or coordinates are unavailable, provide an ordered, searchable list with names and effects. Keep readable labels alongside icons.
+
 - **If you are Claude and have an artifact tool**, publish the file as an artifact, private to the user, and put the link into the final message.
 - **Otherwise** put the absolute path of `index.html` into the final message, and open the file in a browser if you can.
 
@@ -110,4 +115,5 @@ Make it readable on a phone and in light and dark mode, and load nothing from ot
 - The page contains nothing from the list of what to keep out.
 - All links open and lead to PoE2 pages.
 - Each `.pob.txt` loads to the same numbers as its `.xml`.
+- Open a copy of the HTML alone with the network off when a browser is available. Check the phone layout, step controls and clipboard fallback. For each stage, budget and mode, compare the displayed links, tree IDs, numbers and copied code with that selection's verified files. Check for local paths and account data before describing the page as shareable. Say which checks could not run.
 - Limits are stated as plainly as results.

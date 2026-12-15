@@ -193,6 +193,7 @@ uv run python tests/mcp_handshake.py
 uv run python tests/cyclone_checks.py
 uv run python tests/skill_checks.py
 uv run python tests/search_checks.py
+uv run python tests/progression_checks.py
 ```
 
 The numbers in the tests are those of PoB 0.26.0.
