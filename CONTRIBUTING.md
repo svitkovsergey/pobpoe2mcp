@@ -1,5 +1,7 @@
 # Contributing
 
+Changes reach `main` only through a branch and a pull request: branch → pull request → merge → [release by hand](#releasing). The one exception is the commit of the release workflow. Write the results of the [tests](README.md#development) into the pull request.
+
 ## Commits
 
 [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, imperative, about 60 characters. Scopes: `server`, `cli`, `skill`, `docs`, `tests`. Add a body only if the summary is not enough.

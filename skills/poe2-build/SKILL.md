@@ -12,6 +12,26 @@ Request: $ARGUMENTS
 
 If the line above is empty, take the request from the conversation.
 
+## Who does what
+
+The session that runs this skill is the orchestrator. It talks to the user, checks the engine, plans, hands out the work, checks the reports and writes the final message. If it can delegate, it reads no source pages and runs no calculations itself.
+
+| Work | Worker | Returns in the build folder |
+|---|---|---|
+| Meta; patches and PoB (section 3) | Two, in parallel | `research_meta.md` and `research_patch.md`; you merge them into `research.md` |
+| Review of the data | One that did not collect it | Findings; you correct `research.md` |
+| Calculation (sections 4 and 5) | One, the only user of the engine from the baseline to the verification | Builds, `baseline.xml`, `profile.json`, `measurements.md`, `control.json` |
+| Review of the calculation | One that did not calculate | Findings; the calculation worker fixes them |
+| Layouts and build page (section 6) | One, after the verification | `.md` files, `index.html` |
+
+Use what the environment offers, in this order:
+
+1. **Separate sessions**, if you have a tool to start them, for the calculation and the page: they run long, and the user may want to watch or step in.
+2. **Subagents** for the research and the reviews, and for everything if there are no separate sessions.
+3. **Neither**: do the same steps one after another. Do each review as a separate pass that starts from the sources or files, not from memory.
+
+A worker knows only its brief. Give it the request, the absolute paths of the build folder and of the reference files to read, the input files, and what counts as done. Workers cannot ask the user, so they return open decisions to you. A reviewer does not get the author's conclusions. Each report is short: what was done, the main numbers, what was not confirmed, what the user has to decide. Details stay in the files.
+
 ## 1. Input
 
 **Class** and **main skill (gem) or archetype** are required. If either is missing, ask for exactly that and wait.
@@ -24,7 +44,7 @@ For everything else take the default, state it in one line, and go on. Ask only 
 | Ascendancy | Do not ask. Compare the candidates by calculation (section 4) |
 | Budget | Three gear sets: starter, realistic, ceiling. Realistic is the main one |
 | Priorities | Damage, then speed, then survivability, with minimum defences that must not be traded for damage |
-| Stages | Levels 60, 75, 80, 90, 95. A levelling plan to 60 only on request |
+| Stages | Levels 60, 75, 80, 90, 95. Levels 1–60 are one starting stage, as a short text plan without calculations |
 | Language of the deliverables | The user's. Keep game terms in English |
 
 ## 2. Check the engine
@@ -36,6 +56,7 @@ Call `engine_info` of the `pob` MCP server. Its tools are called `mcp__plugin_po
 | Version data | Note `serverVersion`, `pobVersion`, `latestTreeVersion`, `dataPatch` and `pobDir` for the report, then check that PoB is current (below) |
 | "Path of Building is being prepared" | The server is downloading the PoB release (about 420 MB, first start only). Tell the user, start on the research and call again later. If they do not want the download, stop and tell them to disable the plugin |
 | Another error | Quote it. The server needs Windows x64, uv and Git; the README of the repository has the setup |
+| Data, but no `compare_variants` or `optimize_tree` tool | An old server. Ask the user to update it ([README](../../README.md#update)) and restart |
 | No such tools | Ask the user to install or enable the `pobpoe2mcp` plugin and restart the session |
 
 **Always calculate on the latest PoB release.** Compare `pobVersion` with `tag_name` of `https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest`, which lists final releases only. If the check fails, say so in the report. If a newer release exists, tell the user and switch before calculating:
@@ -50,7 +71,7 @@ Install or download anything else only after the user agrees, and never edit PoB
 
 ## 3. Research
 
-Read [references/research.md](references/research.md). Finish both parts and their review before calculating, the parts in parallel subagents if you have them:
+Read [references/research.md](references/research.md). Finish both parts and their review before calculating:
 
 - **Meta**: poe.ninja PoE2 snapshot for the class and skill, with share, ascendancies, support gems, items, median defences and reference characters.
 - **Game and tool version**: PoE2 patch notes and hotfixes up to today, the latest PoB-PoE2 release, what changed for this skill, and whether PoB calculates it natively.
@@ -66,13 +87,13 @@ Versions are facts to look up on each run. The versions in this skill's example 
 Read [references/calculation.md](references/calculation.md) first; it has the workflow and the traps that silently give wrong numbers.
 
 1. **Model the skill.** If PoB's DPS covers the whole skill, use `get_stats`. If the skill has several stat sets, a timed window, a setup phase or secondary hits that PoB lists but does not add up, describe it as data for `rotation_dps`: [references/rotation-profiles.md](references/rotation-profiles.md).
-2. **Define the profiles** before comparing anything: *boss* (conservative), *clear* and *pessimistic*. Do not change them in the middle of a comparison.
+2. **Define the profiles** before comparing anything: *boss* (average of the first 20 s, the headline), *long fight* (the same boss with everything built up), *clear* and *pessimistic*. Do not change them in the middle of a comparison.
 3. **Baseline**: build the ladder consensus and save it. State all gains relative to it.
-4. **Optimise by measurement**: ascendancy, support gems, Spirit, weapon base, tree, jewels, anoint, runes, uniques. Change one thing, measure, keep or revert, log. No measurement, no claim.
+4. **Optimise by measurement**: ascendancy, support gems, Spirit, weapon base, uniques, runes, jewels, permanent campaign choices, anoint, the tree, then defence and utility. Change one thing, measure, keep or revert, log. No measurement, no claim. Every search has a [limit](references/calculation.md#limits): five attempts at most, then take the best and go on.
 5. **Audit** with [references/audit.md](references/audit.md). A result that looks very good needs it most.
-6. **Gear sets and stages**: the same build as starter, realistic and ceiling, then one build per stage.
+6. **Gear sets and stages**: the optimised build is the realistic set. Derive the starter and ceiling sets and one build per stage from it, and run the item, campaign and recovery checks of the audit on each.
 
-Call `save_build` after every accepted step, with an absolute path: the server does not know your working directory. The engine holds one build in memory and loses it on a restart. For the same reason only one agent at a time may use the MCP server; parallel calculations need their own `pob-cli` process.
+Call `save_build` after every accepted step, with an absolute path: the server does not know your working directory. The engine holds one build in memory and loses it on a restart. Subagents share it with you, so only one worker at a time may use the MCP server; parallel calculations need their own `pob-cli` process.
 
 ## 5. Review and verify
 
@@ -84,7 +105,9 @@ Call `save_build` after every accepted step, with an absolute path: the server d
 uvx --from "${CLAUDE_PLUGIN_ROOT}" pob-cli --pob-dir "<pobDir>" run control.json --out control_out.json --quiet
 ```
 
-Publish only numbers that this run reproduces.
+If `${CLAUDE_PLUGIN_ROOT}` is empty because only the server is installed, use `--from git+https://github.com/svitkovsergey/pobpoe2mcp` here and above.
+
+For the delivered builds publish only numbers that this run reproduces. Comparisons come from `measurements.md`.
 
 ## 6. Deliver
 
@@ -92,12 +115,14 @@ Read [references/output.md](references/output.md) for files, sections and the bu
 
 - [ ] a summary with versions, sources, main table, all assumptions with their sensitivity, and what still needs checking in the game
 - [ ] `.md`, `.xml` and `.pob.txt` for every stage, and `.xml` and `.pob.txt` for every gear set; each `.md` explains "How it works" and "Why"
+- [ ] a short plan for levels 1–60, without numbers or import codes
 - [ ] a measurement log, and the results of both reviews
 - [ ] unique item recommendations, measured against a rare in the same slot
+- [ ] permanent campaign choices: act, quest, what to take, one measured number
 - [ ] a plain list, in the `.md` files, of what PoB does not calculate, and what the user will see differently in the PoB app
 - [ ] a short build page: final decisions, final numbers, a short measured comparison for each choice, import codes and sources. Publish it as a private artifact if the session can; otherwise deliver the HTML file
 
-In the final message give the boss, clear and pessimistic numbers of the realistic set together, the biggest assumption behind them, the link to the page, and where the files are.
+In the final message give the boss, long fight, clear and pessimistic numbers of the realistic set together, the biggest assumption behind them, the link to the page, and where the files are.
 
 ## Example
 

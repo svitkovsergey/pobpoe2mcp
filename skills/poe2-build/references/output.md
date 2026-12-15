@@ -1,12 +1,13 @@
 # Deliverables
 
-Put everything into `builds/<class>-<skill>/` in the user's project, or where the user wants it. Deliver the final state only: no working copies, no superseded numbers.
+Put everything into `builds/<class>-<skill>/` in the user's project, or where the user wants it. If that folder already holds a build, do not overwrite it: take a new name and tell the user. Deliver the final state only: no working copies, no superseded numbers.
 
 | File | Contents |
 |---|---|
 | `README.md` | Summary, versions, main table, assumptions, in-game checks, index |
 | `research.md` | Meta, patches, sources, result of the data review |
 | `final_95.md` | Full layout of the final build with all three gear sets |
+| `leveling.md` | Plan for levels 1–60 |
 | `stage_<level>.md` | Layout of each earlier stage |
 | `uniques.md` | Unique item recommendations |
 | `measurements.md` | Log of all tests, the chain from the baseline, the audit, result of the calculation review |
@@ -22,21 +23,24 @@ Mark every number by origin: PoB, formula on PoB values, or manual estimate. Wri
 
 Every choice carries a short comparison next to it, in the layouts and on the page: what was chosen, what it was compared with, and the result. This covers support gems, setup skills, Spirit, ascendancy, weapon base, items by slot, uniques, key passives, the anoint, jewels and runes.
 
-- One line, or a table of two to four rows: the choice and its two or three closest or most popular alternatives, each with the difference in per cent in the boss profile. Add the cost in defence if it matters, as one number.
+- One line, or a table of three or four rows: the choice and its two or three closest or most popular alternatives, each with the difference in per cent in the boss profile. Add the cost in defence if it matters, as one number.
 - Outcome only: no order of tests, no intermediate states, no "first we tried".
 - Every number comes from `measurements.md` and can be reproduced on the final build. If an alternative was not measured, leave it out.
 - If a stronger alternative was rejected, say why in a few words.
 
-> **Heavy Swing.** Instead of it: Brutality II −2.2%, Rapid Attacks II −9.9%. Rageforged II shows +11.2%, but spends the Rage that the build counts on.
+The format:
+
+> **Heavy Swing.** Instead of it: Brutality II −2.2%, Rapid Attacks II −9.9%. Rageforged II shows +11.1%, but spends the Rage that the build counts on.
 
 ## README.md
 
 1. The build in a paragraph: where the damage comes from and why this ascendancy.
 2. Versions in one line: game patch, PoB release and tree, pobpoe2mcp (`serverVersion`), league, date. Below it, what the server's data patch changes and what looks different in the PoB app.
-3. Main table, one row per stage and gear set: boss average, clear average, pessimistic boss average, Life or Energy Shield, EHP, maximum physical hit, resistances, movement speed, weapon DPS, skill level. Below it the three profiles in full.
+3. Main table, one row per stage and gear set: boss average, long fight average, clear average, pessimistic boss average, Life or Energy Shield, EHP, maximum physical hit, resistances, movement speed, weapon DPS, skill level. Below it the four profiles in full, and the headline without the most expensive item.
 4. All manual assumptions: value, reason, sensitivity.
-5. In-game checks: what to test, and what each answer would change.
-6. Index, and the command that repeats the verification.
+5. Permanent campaign choices: act, quest, what to take, one measured number; what PoB does not model.
+6. In-game checks: what to test, and what each answer would change.
+7. Index, and the command that repeats the verification.
 
 ## Layouts (`final_95.md`, `stage_<level>.md`)
 
@@ -48,29 +52,39 @@ Every choice carries a short comparison next to it, in the layouts and on the pa
 
 `final_95.md` also has the sensitivity table and a section **"What PoB does not calculate"**.
 
+## Levels 1 to 60
+
+`leveling.md`, at most a page of text, without checkpoints, damage numbers or import codes:
+
+- what to level with, and when to switch to the main skill;
+- the order of passives, a subset of the stage 60 tree, so that nothing has to be refunded;
+- when to take the ascendancy, and the order of its nodes;
+- key items and levelling uniques, with their level;
+- permanent campaign choices: where, and what to take.
+
 ## Unique items (`uniques.md`)
 
 This file is required even if the answer is "none". One row per slot and candidate:
 
-| Slot | Unique (level) | Worn on the ladder | What it does here | Measured against the rare | Stage | Verdict | Cover the lost stats with |
+| Slot | Unique (level) | Worn on the ladder, price, date | What it does here | Measured against the rare | Stage | Verdict | Cover the lost stats with |
 |---|---|---|---|---|---|---|---|
 
 - Give the gain in damage and the change in Life, EHP and resistances, before and after the repair.
 - Mark effects that PoB does not parse with **(estimate)** and show the formula.
 - Include popular uniques that turn out weaker, with the number. Players will ask about them.
-- Add a shopping list by stage. Do not state prices that you have not looked up.
+- Add a shopping list by stage. State only prices that you have looked up, with the date.
 
 ## Build page
 
 One self-contained HTML file for someone who wants to play the build: final decisions, final numbers, and a short comparison for each choice. If a section can go without losing a decision or a number, leave it out.
 
-1. **Header**: boss, clear and pessimistic boss average, the assumption that matters most, and one line with the game patch, PoB version, pobpoe2mcp version and date.
+1. **Header**: boss average as the headline; next to it the long fight average, labelled "for long fights", and the clear and pessimistic boss averages; the assumption that matters most, and one line with the game patch, PoB version, pobpoe2mcp version and date.
 2. **How to play**: the rotation and what must not be skipped.
 3. **Skills** with their support gems, Spirit, weapon sets.
 4. **Tree and ascendancy** in the order of allocation.
-5. **Items** of the three gear sets by slot, and the upgrade order.
+5. **Items** of the three gear sets by slot, and the upgrade order. Next to the headline: the result without the most expensive item. If there are two schemes or an expensive variant, one comparison table and which to take at which budget.
 6. **Unique items**: what to take and what to skip, one number each.
-7. **Stages**: what to run at each level, with its numbers.
+7. **Levels 1–60** in a few lines, then the **stages**: what to run at each level, with its numbers, and the **permanent campaign choices** (act, quest, what to take, one number).
 8. **Assumptions** that could change a decision, and **what to check in the game**.
 9. **Import codes** with copy buttons.
 10. **Sources**: links with game, patch and date.
@@ -89,7 +103,7 @@ Make it readable on a phone and in light and dark mode, and load nothing from ot
 
 ## Last check
 
-- Every number in the text matches the verification output.
+- Every number of a delivered build matches the verification output; every comparison matches `measurements.md`.
 - The page contains nothing from the list of what to keep out.
 - All links open and lead to PoE2 pages.
 - Each `.pob.txt` loads to the same numbers as its `.xml`.

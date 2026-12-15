@@ -7,55 +7,63 @@ Output: `research.md` in the build folder. Mark where each statement comes from:
 | Use | Address | Check in the content |
 |---|---|---|
 | Ladder | `https://poe.ninja/poe2/builds` | The path has `/poe2/`; league and classes belong to PoE2 |
-| Game data | `https://poe2db.tw/us/<Name>` | The host is `poe2db.tw`; `poedb.tw` is PoE1 |
-| Patch notes | `https://pathofexile2.com/community/patch-notes` | The title names Path of Exile 2 or a PoE2 version |
+| Game data | `https://poe2db.tw/us/<Name>` | The host is `poe2db.tw`; `poedb.tw` is PoE1. In names a space is `_` and apostrophes are dropped |
+| Patch notes | `https://pathofexile2.com/community/patch-notes`; each one is at `/community/post/<id>` | The title names Path of Exile 2 or a PoE2 version |
 | PoB | `https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases` | The repository name ends in `-PoE2` |
 | Guides | Any site | The page says PoE2 and the patch. Otherwise drop it |
 
 Signs of PoE1: versions 3.x, coloured or linked gear sockets, "Awakened" supports, utility flasks, a class or ascendancy that is not in `classes` of `engine_info`.
 
-poe.ninja and the patch notes page are drawn by JavaScript. An empty or title-only fetch result does not mean that there is no data; open the page in a browser tool. If a site refuses automated reading, use another source and do not work around the block.
+poe.ninja and the patch notes page are drawn by JavaScript. An empty or title-only fetch result does not mean that there is no data; open the page in a browser tool. Major patch notes are long and partly collapsed: expand everything, save the text to a file and search it. If a site refuses automated reading, use another source and do not work around the block.
 
-Fallbacks: for patch notes the PoE2 forum on `https://www.pathofexile.com/forum/view-forum/2212`; for the ladder, ask the user for the filtered page or for import codes of good characters. If the ladder stays unreadable, use guides as the consensus and say in the summary that the meta is not verified.
+If the ladder cannot be read, ask the user for the filtered page or for import codes of good characters. If the ladder stays unreadable, use guides as the consensus and say in the summary that the meta is not verified.
 
 ## Part A: the meta on poe.ninja
 
-1. Open the builds page, pick the league, and filter by class (all its ascendancies) and then by the skill. The filters end up in the URL (`?class=…&skills=…`); keep the URLs for the report.
-2. Record the snapshot date, the sample size, and the highest levels reached. With fewer than about a hundred characters for the filter, say that the sample is thin and widen it: another league of the same patch, or the skill across classes.
+1. Open the builds page, pick the league, and filter by class and then by the skill. The class alone means characters without an ascendancy, so select its ascendancies too (names in `classes` of `engine_info`): `?class=Master+at+Arms%2CKnight%2CDuelist&skills=…`. Keep the URLs for the report.
+2. Record the date you read the page, the snapshot label ("Day N"), the sample size, and the highest levels reached. In a young league also look at high levels only (`&min-level=88`): shares can change a lot. With fewer than about a hundred characters for the filter, say that the sample is thin and widen it: another league of the same patch, or the skill across classes.
 3. Collect:
    - share of the skill in the class, and the split by ascendancy;
-   - support gems of the skill with their shares; Spirit skills; weapon types; keystones; ascendancy notables; uniques with their shares;
-   - median Life or Energy Shield, EHP, resistances and movement speed of the top characters, and the best values in the sample;
-   - the best weapon that someone actually wears. It limits what "realistic" may mean later.
-4. Open three to seven characters, including the best by level and by EHP. Note support gems, items with mods, tree, ascendancy and weak spots. Keep the URLs as references. The character page offers a PoB import code; load one or two with `load_build(pob_code=…)`.
-5. Read two or three current guides for the reasons behind the choices: rotation, mechanics, known problems.
+   - support gems of the skill with their shares; setup and movement skills; Spirit skills; weapon types; keystones; ascendancy notables; anoints; jewels; uniques with their shares;
+   - median Life or Energy Shield, EHP, resistances and movement speed of the top 100 by level, and the best values in the sample. Resistances, speed and maximum hit are hidden until you switch them on under Columns;
+   - the best weapon that someone actually wears; open 10 to 15 characters from the top by DPS. It limits what "realistic" may mean later.
+
+   The lists on the side load while you scroll; the page text holds only the first rows.
+4. Open three to seven characters, including the best by level and by EHP. Check the maximum hit too: some EHP values are conditional. Note support gems, items with mods, tree, ascendancy and weak spots. Keep the URLs as references. The character page offers a PoB import code; save one or two for the calculation. Do not load them here: Part B uses the engine at the same time.
+5. Read two or three current guides for the reasons behind the choices: rotation, mechanics, known problems. If none can be read, work the rotation out from the gem texts and the reference characters, and say so.
 6. List what the popular builds do badly: uncapped resistances, low Life, unused Spirit, empty anoint or jewel sockets, supports of a lower tier, conflicting scaling. These are the cheapest improvements.
 
 Read ladder numbers carefully:
 
 - A "main skill" on poe.ninja is any skill with enough supports. Shares therefore add up to more than 100% and include secondary copies.
 - Its DPS is also a PoB number, with the same blind spots. A missing DPS usually means that PoB cannot add the skill up.
+- Resistances, Life and Spirit, on the site and in import codes, **leave out the campaign rewards**: 10 points of each elemental resistance, 20 and 5% Life, 100 Spirit in 1.0. Add them before you call a character uncapped. Spirit on the site is the unreserved amount.
+- The gem level on a gem does not include bonuses from items.
+- PoB settings differ between characters, so their DPS values are not comparable.
 - Popularity shows what is available and playable, not what is best.
 
 If the skill is hardly played, there is no consensus to copy. Take the closest archetype (same weapon, damage type and defence) as the baseline and say so.
 
 ## Part B: patches and PoB
 
-1. Find the newest PoE2 version and hotfix, and read everything from the last major patch on. Extract changes to the skill, its supports, the class, the ascendancies, the weapon type, and the defensive or ailment rules that the build relies on.
-2. Take the current numbers of the skill from poe2db: damage per gem level, rates, durations, limits, requirements, hidden stats.
-3. Note the PoB release in use. It must be the latest one; SKILL.md, section 2, has the check and the switch.
-4. Check whether PoB knows the skill:
+1. Find the newest PoE2 version and hotfix, and read everything from the last major patch on. Hotfixes are separate posts; read them all. Look for changes to the skill and its supports, the class and its ascendancies, the weapon type, Spirit skills, uniques worn on the ladder, and the rules for defences, resistances, leech, ailments, auras, banners and charges.
+2. Check that each support gem still exists: lists on poe2db and the results of `search_gems` contain gems that the patch removed. A removed gem has no tier on poe2db.
+3. Take the current numbers of the skill from poe2db: damage per gem level, rates, durations, limits, requirements, hidden stats. Collect the same for everything else the calculation will compare: supports, Spirit skills with their cost, ascendancy notables, weapon bases, runes, charms, and the ladder's uniques.
+4. Note the PoB release in use. It must be the latest one; SKILL.md, section 2, has the check and the switch.
+5. Check whether PoB knows the skill:
    - `search_gems` finds the gem and its supports;
    - its numbers match poe2db at two or three gem levels;
    - `get_stats` gives a plausible DPS, and changing one modifier changes it by the expected amount;
    - `dataPatch` of `engine_info` shows which gaps of PoB the server fills in memory. The PoB app does not have these fixes, so the user will see other numbers there.
-5. List the skill's known bugs from the official forum, marked as player reports, and do not build around them.
+6. List the skill's known bugs from the official forum (`https://pathofexile2.com/community/search?q=…`), marked as player reports. Do not build on a bug that helps. Treat a bug that breaks the rotation as a limit of the build.
 
-If the game and PoB disagree, say which number is used and why.
+Take general rules, such as the resistance penalty or the number of sockets, from the keyword's page on poe2db, and check them against the patch notes: these pages can describe an older patch.
+
+If sources disagree, patch notes beat poe2db, and poe2db beats guides. Say which number is used and why, also when PoB differs.
 
 ## Review
 
-One round, before any calculation. Give `research.md` and the source links to a subagent that did not collect the data. Without subagents, do it yourself as a separate pass that starts from the sources, not from your notes. The reviewer opens the pages again and checks:
+One round, before any calculation. The reviewer gets `research.md` with its source links, opens the pages again and checks:
 
 - every source is about PoE2, the right league and the right patch; the snapshot date is stated;
 - sample size, shares and medians that the build relies on;

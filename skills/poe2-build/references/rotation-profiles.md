@@ -6,6 +6,8 @@ Use it if the skill has more than one stat set that matters, a timed empowerment
 
 The server's [docs/rotation.md](../../../docs/rotation.md) defines every field, the arguments and the result. Read it before writing a profile. This file covers how to fill a profile in and how to check it.
 
+For Cyclone use the built-in profile `cyclone`. Its scenarios assume a Duelist with War Banner; [docs/rotation.md](../../../docs/rotation.md#scenarios) lists them. If your build differs, override the values or pass your own profile.
+
 ## Where the numbers come from
 
 1. `search_gems` gives the `skillId`.
@@ -34,19 +36,23 @@ Pass the profile as an object in the argument `profile`; users cannot add files 
      "rate_scales_with_speed": true, "hits": 1}
   ],
   "scenarios": {
-    "boss": {"config": {"<buff option>": "<average>"}, "parts": {"wave": {"hits": 1}}},
+    "boss_opening": {"opening_s": 20, "config": {"<buff option>": "<average>"}, "parts": {"wave": {"hits": 1}}},
+    "boss": {"config": {"<buff option>": "<maximum>"}, "parts": {"wave": {"hits": 1}}},
     "clear": {"config": {"<buff option>": "<maximum>"}, "parts": {"wave": {"hits": 2}}},
-    "pessimistic": {"config": {"<buff option>": "<off>"}, "parts": {"wave": {"hits": 1}}}
+    "pessimistic_boss": {"config": {"<buff option>": "<off>"}, "parts": {"wave": {"hits": 1}}}
   }
 }
 ```
 
-- The three scenarios are the three profiles from [calculation.md](calculation.md#profiles). Put every option that differs between them into each `config`.
+- The four scenarios are the four profiles from [calculation.md](calculation.md#profiles). Put every other option that differs between them into each `config`.
+- In `boss_opening` leave Rage, Presence, Burgeon and Momentum out of `config`: `opening_s` calculates them, and a value in `config` replaces the calculated one.
 - Leave the enemy out of the scenarios and set it in the build with `set_config`: it changes with the stage, and a scenario overrides the build.
 - Use `TotalDPS` for what happens on every use, and `AverageDamage` with an interval for everything else.
 - Each setup skill must be the first gem of an enabled group. If the answer has no `rotation.setup`, a setup skill was not found and `fallback_s` was used.
-- If you pass `setup_s`, pass `setup_dps` too. Otherwise the setup deals no damage.
+- The measured setup is one use of each setup skill. List what else every cycle needs, such as the end of a channel and placing a banner, under `overhead` of the scenario.
+- If you pass `setup_s`, pass `setup_dps` too, otherwise the setup deals no damage. It is an average over the whole `setup_s`: measured `setupDps` × measured `setupS` ÷ new `setup_s`.
 - Arguments of the call override the profile and the scenario; only the `extra_more` lists add up. Therefore never pass `surface` together with a pessimistic scenario.
+- Give a buff that is on part of the time as `"uptime": {"<option>": 0.75}` in the scenario: both states are measured on the build at hand.
 - Each entry of `extra_more` is a manual estimate and must appear in the report. A scenario that has one belongs to the build it was made for.
 
 ## Check the profile
