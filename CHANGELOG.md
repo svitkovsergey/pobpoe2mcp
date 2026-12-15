@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.3.1 (2026-12-15)
+
+### Bug Fixes
+
+- **skill**: Validate campaign routes and build guides
+  ([`dba20cb`](https://github.com/svitkovsergey/pobpoe2mcp/commit/dba20cba7dc86b02ecfb360c9be620bf46bfa52c))
+
+
 ## v0.3.0 (2026-12-15)
 
 ### Bug Fixes
