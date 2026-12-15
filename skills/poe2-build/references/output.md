@@ -11,7 +11,7 @@ Put everything into `builds/<class>-<skill>/` in the user's project, or where th
 | `stage_<level>.md` | Layout of each earlier stage |
 | `uniques.md` | Unique item recommendations |
 | `measurements.md` | Log of all tests, the chain from the baseline, the audit, result of the calculation review |
-| `<build>.xml`, `<build>.pob.txt` | PoB file and import code (`save_build`, `export_code`) for each stage, and for `final_95`, `final_95_starter`, `final_95_ceiling` and, if there is one, `final_95_uniques` |
+| `<build>.xml`, `<build>.pob.txt` | PoB file and import code (`save_build`, `export_code`) for each stage, and for `final_95`, `final_95_starter`, `final_95_ceiling` and, if there is one, `final_95_uniques`. A second scheme repeats these files with its name as prefix, such as `dual_final_95` |
 | `baseline.xml`, `profile.json`, `control.json` | To repeat the calculation |
 | `index.html` | Build page |
 
@@ -82,7 +82,7 @@ One self-contained HTML file for someone who wants to play the build: final deci
 2. **How to play**: the rotation and what must not be skipped.
 3. **Skills** with their support gems, Spirit, weapon sets.
 4. **Tree and ascendancy** in the order of allocation.
-5. **Items** of the three gear sets by slot, and the upgrade order. Next to the headline: the result without the most expensive item. If there are two schemes or an expensive variant, one comparison table and which to take at which budget.
+5. **Items** of the three gear sets by slot, and the upgrade order. Next to the headline: the result without the most expensive item. If there is a second scheme or an expensive variant, one comparison table and which to take at which budget.
 6. **Unique items**: what to take and what to skip, one number each.
 7. **Levels 1–60** in a few lines, then the **stages**: what to run at each level, with its numbers, and the **permanent campaign choices** (act, quest, what to take, one number).
 8. **Assumptions** that could change a decision, and **what to check in the game**.
