@@ -28,6 +28,7 @@ or warnings when PoB did not accept a node, gem or item. Persist state with save
 A small in-memory patch fills gaps in PoB's data (engine_info.dataPatch lists the changes).
 get_stats shows one stat set of the main skill. For a skill with several parts and a timed window use rotation_dps with a
 skill profile ('cyclone' or an inline object); cyclone_dps is its shortcut for Cyclone.
+compare_variants measures many changes at once without changing the build; optimize_tree improves the passive tree.
 weapon_sets manages weapon sets 1-3 and binds socket groups to them.
 On the very first start the server downloads Path of Building (about 420 MB); until that is done every tool answers
 with an error that states the progress - wait a little and call again."""

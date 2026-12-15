@@ -43,6 +43,8 @@ TOOL_NAMES = [
     "weapon_sets",
     "rotation_dps",
     "cyclone_dps",
+    "compare_variants",
+    "optimize_tree",
     "eval_lua",
 ]
 
@@ -220,16 +222,16 @@ class PobTools:
     # ------------------------------------------------------------------ items
     def search_items(self, query: str = "", kind: str = "any", item_type: str | None = None, in_mods: bool = False,
                      raw: bool = False, limit: int = 20) -> dict[str, Any]:
-        """Search PoB's unique database and item bases by name/type words. kind: unique | base | any. item_type filters by type/subtype (e.g. 'Two Hand Sword', 'Body Armour'). in_mods also searches unique mod text. raw=true adds PoB item text usable with equip_item."""
+        """Search PoB's unique database and item bases by name/type words. kind: unique | base | any. item_type filters by type/subtype (e.g. 'Two Hand Sword', 'Body Armour'); an unknown one lists the valid names. in_mods also searches unique mod text. raw=true adds PoB item text usable with equip_item."""
         return self.engine.call("search_items", _clean({
             "query": query, "kind": kind, "item_type": item_type, "in_mods": in_mods, "raw": raw, "limit": limit}))
 
     def equip_item(self, slot: str, item_text: str | None = None, unique: str | None = None, keep_previous: bool = False) -> dict[str, Any]:
-        """Equip an item into a slot ('Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Amulet', 'Ring 1', 'Ring 2', 'Belt', 'Charm 1', 'Flask 1', 'Jewel <nodeId>', ...). Give item_text (PoB/game item text) or unique='<name>' from PoB's database; omit both (or item_text='none') to empty the slot. Errors if PoB cannot parse the base or the item does not fit the slot."""
+        """Equip an item into a slot ('Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Amulet', 'Ring 1', 'Ring 2', 'Belt', 'Charm 1', 'Flask 1', 'Jewel <nodeId>', ...). Give item_text (PoB/game item text) or unique='<name>' from PoB's database; omit both (or item_text='none') to empty the slot. warnings name mods of a rare or magic item that cannot exist: value above every tier, tier above the item level (without an 'Item Level:' line, above the character level), mod that cannot roll on the base, too many prefixes or suffixes. Errors if PoB cannot parse the base or the item does not fit the slot."""
         return self.engine.call("equip_item", _clean({"slot": slot, "item_text": item_text, "unique": unique, "keep_previous": keep_previous}))
 
     def list_items(self, raw: bool = False, empty: bool = True) -> dict[str, Any]:
-        """List equipment slots with equipped items and their mods (raw=true adds full item text; empty=false hides empty slots)."""
+        """List equipment slots with equipped items and their mods (raw=true adds full item text; empty=false hides empty slots). warnings include mods that cannot exist, as in equip_item."""
         return self.engine.call("list_items", {"raw": raw, "empty": empty})
 
     # ------------------------------------------------------------------ config
@@ -263,12 +265,13 @@ class PobTools:
     def rotation_dps(self, profile: str | dict[str, Any], scenario: str | None = None, modes: list[str] | None = None,
                      surface: str | None = None, surface_chance: float = 100, window_s: float | None = None, setup_s: float | None = None,
                      setup_dps: float | None = None, cycle_s: float | None = None, parts: dict[str, dict[str, Any]] | None = None,
-                     extra_more: list[dict[str, Any]] | None = None, config: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Average DPS over a rotation (setup -> boosted window) for a skill PoB shows only as separate stat sets. Works for any skill in the main socket group: `profile` is the name of a bundled profile ('cyclone') or an inline object with skill_id, window_s, setup.skills, parts [{name, stat_set, output, interval_s, per_emission, hits, max_hits, rate_scales_with_speed, mode, outside_window, tail_output, applications}], surfaces and scenarios. PoB computes every hit with the full build; rates come from PoB's skill stats ({"stat": id, "scale": x}) or literals. scenario applies the profile's named config preset (cyclone: boss | clear | pessimistic_boss | pessimistic_clear) and restores the config afterwards. setup_s defaults to the measured use time of setup.skills when they are in the build. parts overrides single parts, e.g. {"disk": {"hits": 2}}. modes selects the parts with a `mode` (cyclone: blood, sand; default all). surface (cyclone: none | ignited | shocked | chilled; default as configured) applies with surface_chance %. extra_more: [{name, more_pct, applies_to?: [part names]}] for effects PoB cannot model. config overrides config options for this call. Returns per-part DPS, peakWindowDps, rotationAverageDps and all assumptions."""
+                     extra_more: list[dict[str, Any]] | None = None, config: dict[str, Any] | None = None,
+                     uptime: dict[str, float] | None = None) -> dict[str, Any]:
+        """Average DPS over a rotation (setup -> boosted window) for a skill PoB shows only as separate stat sets. Works for any skill in the main socket group: `profile` is the name of a bundled profile ('cyclone') or an inline object with skill_id, window_s, setup.skills, parts [{name, stat_set, output, interval_s, per_emission, hits, max_hits, rate_scales_with_speed, mode, outside_window, tail_output, applications}], surfaces and scenarios. PoB computes every hit with the full build; rates come from PoB's skill stats ({"stat": id, "scale": x}) or literals. scenario applies the profile's named config preset (cyclone: boss_opening = average of the first 20 s | boss = long fight | clear | pessimistic_boss | pessimistic_clear) and restores the config afterwards. setup_s defaults to the measured use time of setup.skills when they are in the build. parts overrides single parts, e.g. {"disk": {"hits": 2}}. modes selects the parts with a `mode` (cyclone: blood, sand; default all). surface (cyclone: none | ignited | shocked | chilled; default as configured) applies with surface_chance %. extra_more: [{name, more_pct, applies_to?: [part names]}] for effects PoB cannot model. config overrides config options for this call. uptime: {on/off config option: share of the time it is on}, e.g. {"bannerPlanted": 0.75}; both states are measured and weighted. Returns per-part DPS, peakWindowDps, rotationAverageDps and all assumptions."""
         return self.engine.call("rotation_dps", _clean({
             "profile": profile, "scenario": scenario, "modes": modes, "surface": surface, "surface_chance": surface_chance,
             "window_s": window_s, "setup_s": setup_s, "setup_dps": setup_dps, "cycle_s": cycle_s, "parts": parts,
-            "extra_more": extra_more, "config": config}))
+            "extra_more": extra_more, "config": config, "uptime": uptime}))
 
     def cyclone_dps(self, stance: str = "both", ground: str | None = None, ground_chance: float = 100, window_s: float | None = None,
                     setup_s: float = 1.5, setup_dps: float = 0, cycle_s: float | None = None, wave_hits_per_target: float = 1,
@@ -280,3 +283,21 @@ class PobTools:
             "setup_dps": setup_dps, "cycle_s": cycle_s, "wave_hits_per_target": wave_hits_per_target,
             "wave_rate_scales_with_attack_speed": wave_rate_scales_with_attack_speed, "disk_hits_per_target": disk_hits_per_target,
             "disk_rate_scales_with_attack_speed": disk_rate_scales_with_attack_speed, "extra_more": extra_more}))
+
+    # ------------------------------------------------------------------ search
+    def compare_variants(self, variants: list[dict[str, Any]], profile: str | dict[str, Any] | None = None, scenarios: list[str] | None = None,
+                         surface: str | None = None, rotation_args: dict[str, Any] | None = None, rank_stat: str = "TotalDPS",
+                         stats: list[str] | None = None) -> dict[str, Any]:
+        """Measure many changes of the current build in one call; the build stays unchanged. Each variant is {name, supports?, items?, config?, nodes?} and is applied to the loaded build on its own, not on top of the previous one. supports: [{group?: <socket group index, default main>, replace?: 'Gem', with?: 'Gem'}] (no replace = add, no with = remove; the new gem gets its highest natural level and quality 0). items: {slot: item text | unique name | 'none'}. config: {option: value}, also wins over the scenario. nodes: {add?: [...], remove?: [...]} as in alloc_nodes and dealloc_nodes. With `profile` the value is rotationAverageDps of rotation_dps in each of `scenarios` (surface and rotation_args are passed on); without it, rank_stat. stats: PoB output keys shown for every row (default Life, TotalEHP and the four resistances). Returns the base row and the variants sorted by the first scenario, each with values, changePercent, stats, unsupportedMods and the warnings that the base does not have; variants that could not be applied are in `failed`."""
+        return self.engine.call("compare_variants", _clean({
+            "variants": variants, "profile": profile, "scenarios": scenarios, "surface": surface, "rotation_args": rotation_args,
+            "rank_stat": rank_stat, "stats": stats}))
+
+    def optimize_tree(self, profile: str | dict[str, Any] | None = None, scenario: str | None = None, surface: str | None = None,
+                      rotation_args: dict[str, Any] | None = None, stat: str = "TotalDPS", weights: dict[str, float] | None = None,
+                      points: int | None = None, required: list[int | str] | None = None, forbidden: list[int | str] | None = None,
+                      floors: dict[str, float] | None = None, evaluations: int = 12000, seed: int = 1, apply: bool = False) -> dict[str, Any]:
+        """Improve the passive tree of the loaded build by swapping branches (1-2 minutes). It polishes a good tree, it does not design one: start from a ladder tree, at most five runs. Damage is rotationAverageDps of rotation_dps (profile, scenario, surface, rotation_args) or, without a profile, `stat`. The score is the sum of weight x ln(value); weights: {"damage": 1, "Life": 0.3, "TotalEHP": 0.3} by default, any other PoB output key is possible, e.g. "PhysicalMaximumHitTaken". points: size of the tree as in points.used of get_tree (default: the points available); a smaller number gives the subset for an earlier stage, least useful branches first. required and forbidden: node ids or names. floors: {PoB output key: minimum}, added to the four resistances of the loaded build, which a value here overrides; attribute requirements and Spirit are always kept. Ascendancy, weapon set passives, choice nodes, jewels and unused jewel sockets are not changed. evaluations: number of calculator passes of the search (3000-30000); the same call with the same seed gives the same tree. Returns before and after, the branches added and removed with their gain, attributesChanged and unmet constraints. The build changes only with apply=true."""
+        return self.engine.call("optimize_tree", _clean({
+            "profile": profile, "scenario": scenario, "surface": surface, "rotation_args": rotation_args, "stat": stat, "weights": weights,
+            "points": points, "required": required, "forbidden": forbidden, "floors": floors, "evaluations": evaluations, "seed": seed, "apply": apply}))

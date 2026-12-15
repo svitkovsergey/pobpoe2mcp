@@ -2,10 +2,11 @@
 -- Runs inside PoB's own Lua state after HeadlessWrapper.lua has initialised PoB.
 -- Globals used from PoB: build, main, launch, data, runCallback, wipeGlobalCache,
 -- new, StripEscapes, calcLib, SkillType, LoadModule, treeVersions, latestTreeVersion.
+local itemProblems = ...
 local dkjson = require("dkjson")
 local t_insert = table.insert
 local t_concat = table.concat
-local m_min, m_max, m_floor = math.min, math.max, math.floor
+local m_min, m_max, m_floor, m_ceil, m_huge = math.min, math.max, math.floor, math.ceil, math.huge
 
 API = { }
 
@@ -162,14 +163,112 @@ local function ensureBuild()
 	end
 end
 
+-- The part of PoB's recalculation that the tools read (output, warnings, granted skills, weapon set bindings),
+-- without the Calcs tab and the drawing
+local function buildMainOutput()
+	local calcsTab, skillsTab = build.calcsTab, build.skillsTab
+	wipeGlobalCache()
+	build.outputRevision = build.outputRevision + 1
+	calcsTab.mainEnv = calcsTab.calcs.buildOutput(build, "MAIN")
+	if skillsTab:ReconcileSocketGroupWeaponSets(calcsTab.mainEnv) then
+		wipeGlobalCache()
+		calcsTab.mainEnv = calcsTab.calcs.buildOutput(build, "MAIN")
+		skillsTab:CacheSocketGroupWeaponSetValidity(calcsTab.mainEnv)
+	end
+	calcsTab.mainOutput = calcsTab.mainEnv.player.output
+	calcsTab.calcs.initEnv(build, "CALCULATOR") -- adds the rune limit warnings to mainEnv
+	build:RefreshStatList()
+	build.buildFlag = false
+end
+
+local trialRunning = false -- set by runTrials: changes that are undone later need only the main output
 local function recalc(context)
 	ensureBuild()
 	build.buildFlag = true
-	runCallback("OnFrame")
+	if trialRunning then
+		buildMainOutput()
+	else
+		runCallback("OnFrame")
+	end
 	checkPrompt(context or "recalculation")
 	if build.buildFlag then
 		fail("PoB did not recalculate the build (buildFlag still set)")
 	end
+end
+
+-- One calculator pass, as PoB does for its tooltips: about 5 ms instead of 130 ms, and the build stays as it is.
+-- `override` (addNodes, removeNodes, mainSocketGroup) must be a new table each time, because PoB writes into it.
+-- PoB can also reuse parts of an earlier environment (`accelerate`), but that gives wrong numbers here.
+local passCount = 0
+local function calcPass(override)
+	passCount = passCount + 1
+	wipeTable(GlobalCache.cachedData.CALCULATOR)
+	local calcs = build.calcsTab.calcs
+	local env = calcs.initEnv(build, "CALCULATOR", override)
+	env.triggerSourceCache = { }
+	calcs.perform(env)
+	return env.player.output, env
+end
+
+-- what PoB collects in env.skillsUsed, which only its full recalculation fills
+local function skillsUsed(env)
+	local used = { }
+	for _, skill in ipairs(env.player.activeSkillList) do
+		for _, effect in ipairs(skill.effectList) do
+			used[effect.grantedEffect.name] = true
+		end
+		for _, minionSkill in ipairs(skill.minion and skill.minion.activeSkillList or { }) do
+			used[minionSkill.activeEffect.grantedEffect.id] = true
+		end
+	end
+	return used
+end
+
+-- Enemy debuffs that need an explicit source, with the word stem that names them in mods, stats and gem texts
+local DEBUFFS = {
+	{ "conditionEnemyArmourBroken", "break" }, { "conditionEnemyBlinded", "blind" }, { "conditionEnemyCrushed", "crush" },
+	{ "conditionEnemyDazed", "daze" }, { "conditionEnemyDebilitated", "debilitat" }, { "conditionEnemyHindered", "hinder" },
+	{ "conditionEnemyIntimidated", "intimidat" }, { "conditionEnemyMaimed", "maim" }, { "conditionEnemyPinned", "pin" },
+	{ "conditionEnemyTaunted", "taunt" }, { "conditionEnemyUnnerved", "unnerv" },
+}
+
+-- Debuffs that the config switches on although no passive, item or gem of the build mentions them
+local function unsourcedDebuffs()
+	local input, texts = build.configTab.input, nil
+	local out = { }
+	for _, debuff in ipairs(DEBUFFS) do
+		local var, stem = debuff[1], debuff[2]
+		if input[var] then
+			if not texts then
+				texts = { }
+				for _, node in pairs(build.calcsTab.mainEnv.allocNodes) do
+					t_insert(texts, t_concat(node.sd or { }, "\n"))
+				end
+				for _, item in pairs(build.calcsTab.mainEnv.player.itemList) do
+					t_insert(texts, item:BuildRaw())
+				end
+				for _, group in ipairs(build.skillsTab.socketGroupList) do
+					for _, gem in ipairs(group.enabled and group.gemList or { }) do
+						local effect = gem.enabled and gem.gemData and gem.gemData.grantedEffect
+						if effect then
+							t_insert(texts, effect.name .. "\n" .. (effect.description or ""))
+							for _, set in ipairs(effect.statSets or { }) do
+								t_insert(texts, t_concat(set.stats or { }, "\n"))
+								for _, stat in ipairs(set.constantStats or { }) do
+									t_insert(texts, stat[1])
+								end
+							end
+						end
+					end
+				end
+				texts = t_concat(texts, "\n"):lower()
+			end
+			if not texts:find("%f[%a]" .. stem) then
+				t_insert(out, string.format("%s is on, but no passive, item or gem of the build mentions it", var))
+			end
+		end
+	end
+	return out
 end
 
 local function warnings()
@@ -182,6 +281,31 @@ local function warnings()
 	if mainSkill and mainSkill.activeEffect and mainSkill.activeEffect.statSet and mainSkill.activeEffect.statSet.skillFlags
 		and mainSkill.activeEffect.statSet.skillFlags.disable then
 		t_insert(out, "Main skill disabled: " .. strip(tostring(mainSkill.disableReason or "?")))
+	end
+	for _, node in pairs(build.spec.allocNodes) do
+		if node.isMultipleChoice then
+			local names, chosen = { }, false
+			for _, option in ipairs(node.linked) do
+				if option.isMultipleChoiceOption then
+					t_insert(names, strip(option.dn))
+					chosen = chosen or option.alloc
+				end
+			end
+			if not chosen then
+				table.sort(names)
+				t_insert(out, string.format("%s has no option allocated; allocate one of: %s", strip(node.dn), t_concat(names, ", ")))
+			end
+		end
+	end
+	for _, slot in ipairs(build.itemsTab.orderedSlots) do
+		local item = build.itemsTab.items[slot.selItemId]
+		local level = item and item.requirements.level or 0
+		if level > build.characterLevel and (not slot.nodeId or build.spec.allocNodes[slot.nodeId]) then
+			t_insert(out, string.format("%s: %s needs level %d", slot.slotName, strip(item.name), level))
+		end
+	end
+	for _, line in ipairs(unsourcedDebuffs()) do
+		t_insert(out, line)
 	end
 	local o = build.calcsTab.mainOutput
 	for _, attr in ipairs({ "Str", "Dex", "Int" }) do
@@ -244,6 +368,7 @@ function API.engine_info()
 	}
 end
 
+local evalRunning = false -- set by the dispatcher
 function API.eval_lua(args)
 	local code = args.code or ""
 	local chunk, err = loadstring("return " .. code, "=eval")
@@ -254,6 +379,7 @@ function API.eval_lua(args)
 		fail("syntax error: %s", tostring(err))
 	end
 	local res = { chunk() }
+	build.buildFlag = true -- the code may have changed the build: the next rotation_dps recalculates it
 	if args.recalc then
 		recalc("eval_lua")
 	end
@@ -1079,6 +1205,24 @@ local function resolveGem(name)
 	return nil, (okFind and errMsg) or ("Unrecognised gem name '" .. name .. "'")
 end
 
+local function gemInstance(gemData, level, options)
+	return {
+		nameSpec = gemData.name,
+		gemId = gemData.id,
+		skillId = gemData.grantedEffectId,
+		level = level,
+		quality = tonumber(options.quality) or 0,
+		enabled = options.enabled ~= false,
+		count = tonumber(options.count) or 1,
+		corrupted = false,
+		corruptLevel = 0,
+		enableGlobal1 = true,
+		enableGlobal2 = true,
+		statSet = { },
+		statSetCalcs = { },
+	}
+end
+
 local function supportCanSupport(supportEffect, activeEffect)
 	if activeEffect.cannotBeSupported then
 		return false
@@ -1362,21 +1506,7 @@ function API.set_skills(args)
 						end
 						t_insert(errors, string.format("group %d: %s has no level %s (valid 1..%d)", gi, gemData.name, tostring(level), top))
 					else
-						t_insert(group.gemList, {
-							nameSpec = gemData.name,
-							gemId = gemData.id,
-							skillId = gemData.grantedEffectId,
-							level = level,
-							quality = tonumber(gem.quality) or 0,
-							enabled = gem.enabled ~= false,
-							count = tonumber(gem.count) or 1,
-							corrupted = false,
-							corruptLevel = 0,
-							enableGlobal1 = true,
-							enableGlobal2 = true,
-							statSet = { },
-							statSetCalcs = { },
-						})
+						t_insert(group.gemList, gemInstance(gemData, level, gem))
 					end
 				end
 			end
@@ -1492,14 +1622,35 @@ function API.search_items(args)
 	local typeFilter = args.item_type and lower(args.item_type)
 	local limit = tonumber(args.limit) or 20
 	local uniques, bases = { }, { }
+	local typeHasUniques = false
+	local function matchType(itemType, subType)
+		return not typeFilter or lower(itemType):find(typeFilter, 1, true) or lower(subType):find(typeFilter, 1, true)
+	end
+	if typeFilter then
+		local types, known = { }, false
+		for _, base in pairs(data.itemBases) do
+			types[base.type] = true
+			known = known or matchType(base.type, base.subType)
+		end
+		for _, item in pairs(main.uniqueDB.list) do
+			typeHasUniques = typeHasUniques or matchType(item.type, item.base and item.base.subType)
+		end
+		if not known then
+			local names = { }
+			for name in pairs(types) do
+				t_insert(names, name)
+			end
+			table.sort(names)
+			fail("unknown item_type '%s' (use one of: %s)", args.item_type, t_concat(names, ", "))
+		end
+	end
 	if kind ~= "base" then
 		for name, item in pairs(main.uniqueDB.list) do
 			local hay = lower(name) .. "\n" .. lower(item.baseName) .. "\n" .. lower(item.type)
 			if args.in_mods then
 				hay = hay .. "\n" .. lower(t_concat(modLines(item), "\n"))
 			end
-			if matchWords(hay, words) and (not typeFilter or lower(item.type):find(typeFilter, 1, true)
-				or lower(item.base and item.base.subType):find(typeFilter, 1, true)) then
+			if matchWords(hay, words) and matchType(item.type, item.base and item.base.subType) then
 				local u = itemBrief(item, false)
 				u.id = nil
 				u.kind = "unique"
@@ -1517,8 +1668,7 @@ function API.search_items(args)
 		for baseId, base in pairs(data.itemBases) do
 			local name = base.name or baseId
 			local hay = lower(name) .. "\n" .. lower(base.type) .. "\n" .. lower(base.subType)
-			if not base.hidden and matchWords(hay, words) and (not typeFilter or lower(base.type):find(typeFilter, 1, true)
-				or lower(base.subType):find(typeFilter, 1, true)) then
+			if not base.hidden and matchWords(hay, words) and matchType(base.type, base.subType) then
 				local b = { kind = "base", name = name, type = base.type, subType = base.subType }
 				if base.weapon then
 					b.weapon = jsonSafe(base.weapon)
@@ -1553,7 +1703,8 @@ function API.search_items(args)
 	for _, b in ipairs(bases) do
 		if #out < limit then t_insert(out, b) end
 	end
-	return { total = total, returned = #out, uniques = #uniques, bases = #bases, items = arr(out) }
+	return { total = total, returned = #out, uniques = #uniques, bases = #bases, items = arr(out),
+		note = typeFilter and kind ~= "base" and not typeHasUniques and "PoB has no uniques of this type; equip them as item text" or nil }
 end
 
 local function slotList()
@@ -1594,6 +1745,18 @@ local function findSlot(name)
 	fail("unknown slot '%s'; currently usable slots: %s", tostring(name), t_concat(names, ", "))
 end
 
+-- mods of the equipped rare and magic items that cannot exist
+local function itemWarnings()
+	local lines = { }
+	for _, s in ipairs(slotList()) do
+		local item = build.itemsTab.items[s.slot.selItemId or 0]
+		for _, problem in ipairs(item and itemProblems(item) or { }) do
+			t_insert(lines, s.name .. ": " .. problem)
+		end
+	end
+	return lines
+end
+
 function API.list_items(args)
 	ensureBuild()
 	local itemsTab = build.itemsTab
@@ -1630,12 +1793,16 @@ function API.list_items(args)
 			t_insert(unequipped, itemBrief(item, args.raw))
 		end
 	end
+	local lines = warnings()
+	for _, line in ipairs(itemWarnings()) do
+		t_insert(lines, line)
+	end
 	return {
 		activeItemSet = itemsTab.activeItemSetId,
 		useSecondWeaponSet = itemsTab.activeItemSet and itemsTab.activeItemSet.useSecondWeaponSet or false,
 		slots = arr(slots),
 		unequipped = arr(unequipped),
-		warnings = warnings(),
+		warnings = lines,
 	}
 end
 
@@ -1743,6 +1910,9 @@ function API.equip_item(args)
 		summary = summary(),
 		warnings = warnings(),
 	}
+	for _, problem in ipairs(itemProblems(item)) do
+		t_insert(res.warnings, slotName .. ": " .. problem)
+	end
 	local unparsed = unparsedMods(item)
 	if #unparsed > 0 then
 		res.unsupportedMods = unparsed
@@ -2547,15 +2717,13 @@ end
 
 -- One use of each listed skill: time from its attack speed, damage from its TotalDPS. A skill limited by its cooldown takes
 -- the use time of the others (the cycle is longer than the cooldown). Returns nil when a skill is not in the build.
-local function measureSetup(skills)
+local function measureSetup(skills, pass)
 	local uses, refTime = { }, nil
 	for _, name in ipairs(skills) do
 		for i, group in ipairs(build.skillsTab.socketGroupList) do
 			local gem = group.gemList[1]
 			if group.enabled and gem and gem.enabled and gem.nameSpec == name then
-				build.mainSocketGroup = i
-				recalc("setup_phase")
-				local o = build.calcsTab.mainOutput
+				local o = pass(i)
 				if (o.Speed or 0) > 0 then
 					local onCooldown = o.Cooldown and o.Time and math.abs(o.Time - o.Cooldown) < 0.01
 					t_insert(uses, { name = name, time = not onCooldown and 1 / o.Speed or nil, damage = o.TotalDPS / o.Speed, lifeCost = o.LifeCost or 0, manaCost = o.ManaCost or 0 })
@@ -2580,20 +2748,101 @@ local function measureSetup(skills)
 	return total
 end
 
-function API.setup_phase(args)
-	ensureBuild()
-	local savedMain = build.mainSocketGroup
-	local ok, res = pcall(measureSetup, args.skills)
-	build.mainSocketGroup = savedMain
-	recalc("setup_phase restore")
-	if not ok then
-		error(res, 0)
+local function constantStats(support)
+	local stats = { }
+	local set = support.grantedEffect.statSets and support.grantedEffect.statSets[1]
+	for _, stat in ipairs(set and set.constantStats or { }) do
+		stats[stat[1]] = stat[2]
 	end
-	return res
+	return stats
 end
 
-function API.rotation_dps(args)
-	ensureBuild()
+local RAGE_ON_HIT = { ["hit"] = true, ["melee hit"] = true, ["attack hit"] = true, ["melee weapon hit"] = true, ["hit with attacks"] = true }
+
+-- Rage per second from "Gain N Rage on Hit" lines and supports of the main skill;
+-- each source works at most once per use and once per 0.5 s unless its text says otherwise
+local function rageOnHit(env)
+	local rate, usesPerS = 0, env.player.output.Speed or 0
+	local function add(line)
+		local amount, target = lower(line):gsub("^grants ", "gain "):match("^gain (%d+) rage on (.+)$")
+		local limit
+		if target and target:find(", no more than") then
+			target, limit = target:match("^(.-), no more than once every ([%d%.]+) seconds?$")
+		end
+		if RAGE_ON_HIT[target or ""] then
+			rate = rate + amount * m_min(1 / (tonumber(limit) or 0.5), usesPerS)
+		end
+	end
+	for _, node in pairs(env.allocNodes) do
+		for _, line in ipairs(node.sd or { }) do
+			add(line)
+		end
+	end
+	for _, item in pairs(env.player.itemList) do
+		for _, list in ipairs({ item.enchantModLines, item.runeModLines, item.implicitModLines, item.explicitModLines }) do
+			for _, ml in ipairs(list) do
+				if item:CheckModLineVariant(ml) then
+					add(ml.range and itemLib.applyRange(ml.line, ml.range) or ml.line)
+				end
+			end
+		end
+	end
+	for _, support in ipairs(env.player.mainSkill.supportList) do
+		add(string.format("Gain %d Rage on Hit", constantStats(support)["gain_x_rage_on_melee_hit"] or 0))
+	end
+	return rate
+end
+
+-- Config values for the average of the first `seconds` of a fight, from the calculated build
+local function openingConfig(env, seconds)
+	local config = { enemyMultiplierEnemyPresenceSeconds = seconds / 2 }
+	local maxRage, ragePerS = env.player.output.MaximumRage, nil
+	if maxRage then
+		ragePerS = rageOnHit(env)
+		local rampS = ragePerS > 0 and maxRage / ragePerS or m_huge
+		config.multiplierRage = rampS < seconds and maxRage * (1 - rampS / 2 / seconds) or ragePerS * seconds / 2
+	end
+	for _, support in ipairs(env.player.mainSkill.supportList) do
+		local stats = constantStats(support)
+		if stats["support_channelling_damage_cap"] then
+			config.multiplierChannelling = m_ceil(stats["support_channelling_damage_cap"] / stats["support_chanelling_damage_+%_final_per_second_channelling"])
+		elseif stats["support_momentum_distance_travelled_to_gain_momentum"] and env.player.output.MovementSpeedWhileUsingSkill then
+			config.momentumDamage = true
+		end
+	end
+	return config, ragePerS
+end
+
+-- Multipliers for supports that ramp up in every window; only for options that openingConfig switched on
+local function rampUps(player, config, windowS)
+	local more = { }
+	for _, support in ipairs(player.mainSkill.supportList) do
+		local stats = constantStats(support)
+		local full, average
+		if config.multiplierChannelling and stats["support_channelling_damage_cap"] then -- Burgeon: grows with every full second
+			local perS, sum = stats["support_chanelling_damage_+%_final_per_second_channelling"], 0
+			full = stats["support_channelling_damage_cap"]
+			for s = 0, windowS do
+				sum = sum + m_min(perS * s, full) * m_min(1, windowS - s)
+			end
+			average = sum / windowS
+		elseif config.momentumDamage and stats["support_momentum_distance_travelled_to_gain_momentum"] then -- Momentum: starts after a distance
+			local rampS = stats["support_momentum_distance_travelled_to_gain_momentum"] / (data.characterConstants.base_speed * player.output.MovementSpeedWhileUsingSkill)
+			full = stats["support_momnetum_damage_+%_final_with_momentum"]
+			average = full * m_max(0, 1 - rampS / windowS)
+		end
+		if full then
+			t_insert(more, { name = support.grantedEffect.name .. " ramp-up", more_pct = round(((100 + average) / (100 + full) - 1) * 100, 2) })
+		end
+	end
+	return more
+end
+
+-- Checks the arguments of rotation_dps and returns an object with
+--   run(withSurface, nodes): one measurement; `nodes` is an optional change of the passive tree { addNodes, removeNodes }
+--   quick(nodes): PoB output of the first part alone, always with the config of the first run
+--   restore(): restores the config and the gem; call it at the end in any case
+local function openRotation(args)
 	local profile, profileName = loadProfile(args.profile)
 	local scenario = { }
 	if args.scenario then
@@ -2618,18 +2867,18 @@ function API.rotation_dps(args)
 		fail("profile '%s' has no surface '%s'", profileName, surface)
 	end
 	local chance = tonumber(args.surface_chance) or 100
-	local extraMore = { }
+	local givenMore = { }
 	for _, list in ipairs({ scenario.extra_more or { }, args.extra_more or { } }) do
 		for _, e in ipairs(list) do
-			t_insert(extraMore, e)
+			t_insert(givenMore, e)
 		end
 	end
-	local parts = resolveParts(profile, scenario, args, sets, extraMore)
+	local parts = resolveParts(profile, scenario, args, sets, givenMore)
 
 	local input = configInput()
-	local savedSet, savedSetCalcs = gem.statSet and gem.statSet[ge.id], gem.statSetCalcs and gem.statSetCalcs[ge.id]
-	gem.statSet, gem.statSetCalcs = gem.statSet or { }, gem.statSetCalcs or { }
-	local savedInput, savedMain = { }, build.mainSocketGroup
+	local savedSet = gem.statSet and gem.statSet[ge.id]
+	gem.statSet = gem.statSet or { }
+	local savedInput = { }
 	local function setInput(var, value)
 		local entry, err = loadConfigVars().byVar[var], nil
 		if not entry then
@@ -2646,77 +2895,167 @@ function API.rotation_dps(args)
 		end
 		input[var] = value
 	end
+	local function restoreInput()
+		for var, saved in pairs(savedInput) do
+			input[var] = saved[1]
+		end
+	end
 	local function setSurface(which)
 		for name, var in pairs(surfaces) do
 			setInput(var, name == which and chance or nil)
 		end
 		build.configTab:BuildModList()
 	end
-	local weaponAPS, skillBase
-	local setupS, setupDps, boostedS, cycleS
-	-- PoB output of one stat set, plus the attack or cast speed modifiers of the build as speedFactor
-	local function calcStatSet(index)
-		gem.statSet[ge.id], gem.statSetCalcs[ge.id] = index, index
-		recalc("rotation_dps")
-		local player = build.calcsTab.mainEnv.player
-		local ms = player.mainSkill
-		if not (ms and ms.activeEffect and ms.activeEffect.grantedEffect and ms.activeEffect.grantedEffect.id == ge.id) then
-			fail("main skill is not %s after recalculation", ge.name)
+	-- options that are on only part of the time: every on/off combination is measured and weighted
+	local uptime, states = { }, { { weight = 1, off = { } } }
+	for var, share in pairs(scenario.uptime or { }) do
+		if (args.config or { })[var] == nil then -- an explicit config value wins
+			uptime[var] = share
 		end
-		if ms.activeEffect.statSet.skillFlags and ms.activeEffect.statSet.skillFlags.disable then
-			fail("%s is disabled: %s", ge.name, strip(tostring(ms.disableReason or "?")))
-		end
-		local output = build.calcsTab.mainOutput
-		weaponAPS = player.weaponData1 and player.weaponData1.AttackRate or 1
-		skillBase = 1 + (ms.skillData.attackSpeedMultiplier or 0) / 100
-		local baseTime = ge.castTime or 1
-		if ge.skillTypes[SkillType.Attack] and not ms.skillData.castTimeOverridesAttackTime then
-			baseTime = (1 / weaponAPS + (ms.skillData.additionalAttackTime or 0)) / skillBase
-		end
-		return setmetatable({ speedFactor = (output.Speed or 0) * baseTime }, { __index = output })
 	end
-	local function measure()
-		local cache, out = { }, { }
-		for _, p in ipairs(parts) do
-			local o, statSet = cache[p.stat_set] or calcStatSet(p.stat_set), sets[p.stat_set]
-			cache[p.stat_set] = o
-			local r = { }
-			-- PoB derives the strongest of overlapping ailments from the attack rate; give it the real number of applications
-			local from = p.applications and out[p.applications.from]
-			if from then
-				r.applications = m_max(from.rate * from.hits * (getPath(o, p.tail_output) or 0) * boostedS / cycleS, 1)
-				setInput(p.applications.config, r.applications)
-				build.configTab:BuildModList()
-				o = calcStatSet(p.stat_set)
-				input[p.applications.config] = savedInput[p.applications.config][1]
-				build.configTab:BuildModList()
-			end
-			local value = getPath(o, p.output)
-			if type(value) ~= "number" then
-				fail("profile part '%s': PoB has no number '%s' for this skill", p.name, p.output)
-			end
-			r.speedFactor, r.dps = o.speedFactor, value
-			if p.interval_s then
-				r.perHit = value
-				r.interval = profileNumber(p.interval_s, statSet, p.name .. ".interval_s")
-				r.rate = profileNumber(p.per_emission or 1, statSet, p.name .. ".per_emission") / r.interval * (p.rate_scales_with_speed and r.speedFactor or 1)
-				r.hits = profileNumber(p.hits or 1, statSet, p.name .. ".hits")
-				if p.max_hits then
-					r.duration = getPath(o, p.max_hits.duration_output or "Duration") or 0
-					r.maxHits = m_floor(r.duration / profileNumber(p.max_hits.every_s, statSet, p.name .. ".max_hits.every_s") + 1e-9)
-					r.hits = m_min(r.hits, r.maxHits)
-				end
-				r.dps = value * r.rate * r.hits
-			end
-			r.dps = r.dps * extraMultiplier(extraMore, p.name)
-			r.tail = p.tail_output and getPath(o, p.tail_output)
-			out[p.name] = r
+	for var, share in pairs(args.uptime or { }) do
+		if (args.config or { })[var] ~= nil then
+			fail("pass %s in config or in uptime, not in both", tostring(var))
 		end
-		return out
+		uptime[var] = share
+	end
+	for var, share in pairs(uptime) do
+		local entry = loadConfigVars().byVar[var]
+		if not entry or entry.type ~= "check" then
+			fail("uptime: '%s' is not an on/off config option", tostring(var))
+		end
+		if type(share) ~= "number" or share < 0 or share > 1 then
+			fail("uptime of %s must be a number from 0 to 1", var)
+		end
+		local split = { }
+		for _, state in ipairs(states) do
+			if share > 0 then
+				t_insert(split, { weight = state.weight * share, off = state.off })
+			end
+			if share < 1 then
+				local off = copyTable(state.off)
+				off[var] = true
+				t_insert(split, { weight = state.weight * (1 - share), off = off })
+			end
+		end
+		states = split
 	end
 
-	local cur, base, setup
-	local ok, err = pcall(function()
+	local r = { profileName = profileName, skill = ge.name, scenario = scenario, sets = sets, parts = parts, surface = surface, chance = chance, uptime = uptime }
+
+	local quickInput, quickReady
+
+	local function setState(state)
+		for var in pairs(uptime) do
+			setInput(var, not state.off[var])
+		end
+		build.configTab:BuildModList()
+	end
+
+	function r.run(withSurface, nodes)
+		local m = { extraMore = { unpack(givenMore) }, notes = { } }
+		local env -- of the last pass
+		local setupS, setupDps, boostedS, cycleS
+		local function pass(group)
+			local output
+			output, env = calcPass({ addNodes = nodes and nodes.addNodes, removeNodes = nodes and nodes.removeNodes, mainSocketGroup = group })
+			return output
+		end
+		-- PoB output of one stat set, plus the attack or cast speed modifiers of the build as speedFactor
+		local function calcStatSet(index)
+			gem.statSet[ge.id] = index
+			local output = pass()
+			local player = env.player
+			local ms = player.mainSkill
+			if not (ms and ms.activeEffect and ms.activeEffect.grantedEffect and ms.activeEffect.grantedEffect.id == ge.id) then
+				fail("main skill is not %s after recalculation", ge.name)
+			end
+			if ms.activeEffect.statSet.skillFlags and ms.activeEffect.statSet.skillFlags.disable then
+				fail("%s is disabled: %s", ge.name, strip(tostring(ms.disableReason or "?")))
+			end
+			m.weaponAPS = player.weaponData1 and player.weaponData1.AttackRate or 1
+			m.skillBase = 1 + (ms.skillData.attackSpeedMultiplier or 0) / 100
+			local baseTime = ge.castTime or 1
+			if ge.skillTypes[SkillType.Attack] and not ms.skillData.castTimeOverridesAttackTime then
+				baseTime = (1 / m.weaponAPS + (ms.skillData.additionalAttackTime or 0)) / m.skillBase
+			end
+			return setmetatable({ speedFactor = (output.Speed or 0) * baseTime }, { __index = output })
+		end
+		local function measure()
+			local cache, out = { }, { }
+			for _, p in ipairs(parts) do
+				local o, statSet = cache[p.stat_set] or calcStatSet(p.stat_set), sets[p.stat_set]
+				cache[p.stat_set] = o
+				local part = { }
+				-- PoB derives the strongest of overlapping ailments from the attack rate; give it the real number of applications
+				local from = p.applications and out[p.applications.from]
+				if from then
+					part.applications = m_max(from.rate * from.hits * (getPath(o, p.tail_output) or 0) * boostedS / cycleS, 1)
+					setInput(p.applications.config, part.applications)
+					build.configTab:BuildModList()
+					o = calcStatSet(p.stat_set)
+					input[p.applications.config] = savedInput[p.applications.config][1]
+					build.configTab:BuildModList()
+				end
+				local value = getPath(o, p.output)
+				if type(value) ~= "number" then
+					fail("profile part '%s': PoB has no number '%s' for this skill", p.name, p.output)
+				end
+				part.speedFactor, part.dps = o.speedFactor, value
+				if p.interval_s then
+					part.perHit = value
+					part.interval = profileNumber(p.interval_s, statSet, p.name .. ".interval_s")
+					part.rate = profileNumber(p.per_emission or 1, statSet, p.name .. ".per_emission") / part.interval * (p.rate_scales_with_speed and part.speedFactor or 1)
+					part.hits = profileNumber(p.hits or 1, statSet, p.name .. ".hits")
+					if p.max_hits then
+						part.duration = getPath(o, p.max_hits.duration_output or "Duration") or 0
+						part.maxHits = m_floor(part.duration / profileNumber(p.max_hits.every_s, statSet, p.name .. ".max_hits.every_s") + 1e-9)
+						part.hits = m_min(part.hits, part.maxHits)
+					end
+					part.dps = value * part.rate * part.hits
+				end
+				part.dps = part.dps * extraMultiplier(m.extraMore, p.name)
+				part.tail = p.tail_output and getPath(o, p.tail_output)
+				out[p.name] = part
+			end
+			return out
+		end
+
+		local function averageSetup(skills)
+			local out
+			for _, state in ipairs(states) do
+				setState(state)
+				local use = measureSetup(skills, pass)
+				if use then
+					out = out or { seconds = 0, damage = 0, lifeCost = 0, manaCost = 0, uses = use.uses }
+					for _, k in ipairs({ "seconds", "damage", "lifeCost", "manaCost" }) do
+						out[k] = out[k] + state.weight * use[k]
+					end
+				end
+			end
+			if out then
+				out.dps = out.damage / out.seconds
+			end
+			return out
+		end
+		-- details come from the first state (options on), dps is the weighted average
+		local function measureStates()
+			local out
+			for _, state in ipairs(states) do
+				setState(state)
+				local measured = measure()
+				out = out or measured
+				for name, part in pairs(measured) do
+					out[name].average = (out[name].average or 0) + state.weight * part.dps
+				end
+			end
+			for _, part in pairs(out) do
+				part.dps = part.average
+			end
+			return out
+		end
+
+		restoreInput()
 		for _, config in ipairs({ scenario.config or { }, args.config or { } }) do
 			for var, value in pairs(config) do
 				setInput(var, value)
@@ -2726,66 +3065,171 @@ function API.rotation_dps(args)
 			setSurface(surface)
 		end
 		build.configTab:BuildModList()
-		if not args.setup_s and profile.setup and profile.setup.skills then
-			setup = API.setup_phase({ skills = profile.setup.skills })
-		end
-		setupS = tonumber(args.setup_s) or setup and setup.seconds or profile.setup and profile.setup.fallback_s or 0
-		setupDps = tonumber(args.setup_dps) or setup and setup.dps or 0
 		local windowS = tonumber(args.window_s) or profile.window_s and profileNumber(profile.window_s, sets[1], "window_s")
+		if scenario.opening_s then
+			calcStatSet(1)
+			local config, ragePerS = openingConfig(env, scenario.opening_s)
+			m.opening = { seconds = scenario.opening_s, ragePerSecond = ragePerS, config = { } }
+			for var, value in pairs(config) do
+				if (args.config or { })[var] == nil and (scenario.config or { })[var] == nil and uptime[var] == nil then
+					setInput(var, value)
+					m.opening.config[var] = value
+				end
+			end
+			if m.opening.config.multiplierRage == 0 then
+				t_insert(m.notes, "Rage counts as 0: no Rage on Hit line recognised; pass multiplierRage in config")
+			end
+			build.configTab:BuildModList()
+		end
+		if not args.setup_s and profile.setup and profile.setup.skills then
+			m.setup = averageSetup(profile.setup.skills)
+		end
+		setupS = tonumber(args.setup_s) or m.setup and m.setup.seconds or profile.setup and profile.setup.fallback_s or 0
+		setupDps = tonumber(args.setup_dps) or m.setup and m.setup.dps or 0
+		local speed = not args.setup_s and (scenario.overhead or m.opening and profile.setup and profile.setup.skills) and calcStatSet(1).Speed
+		if scenario.overhead and not args.setup_s then -- time in every cycle without damage
+			m.overhead = { }
+			local used = skillsUsed(env)
+			local damage = setupDps * setupS
+			for _, e in ipairs(scenario.overhead) do
+				if not e.skill or used[e.skill] then
+					local s = e.seconds or profileNumber(e.use_times, sets[1], "overhead.use_times") / speed
+					m.overhead[e.name] = round(s, 3)
+					setupS = setupS + s
+				end
+			end
+			setupDps = setupS > 0 and damage / setupS or 0
+		end
 		cycleS = tonumber(args.cycle_s) or (setupS + (windowS or 0))
 		if setupS < 0 or cycleS <= setupS then
 			fail("the cycle (%g s) must be longer than the setup (%g s); pass window_s or cycle_s", cycleS, setupS)
 		end
 		boostedS = m_min(windowS or cycleS, cycleS - setupS)
-		cur = measure()
-		if surface and surface ~= "none" then
-			setSurface("none")
-			base = measure()
+		if m.opening then
+			for _, e in ipairs(rampUps(env.player, m.opening.config, boostedS)) do
+				t_insert(m.extraMore, e)
+			end
 		end
-	end)
-	build.mainSocketGroup = savedMain
-	gem.statSet[ge.id], gem.statSetCalcs[ge.id] = savedSet, savedSetCalcs
-	for var, saved in pairs(savedInput) do
-		input[var] = saved[1]
-	end
-	build.configTab:BuildModList()
-	recalc("rotation_dps restore")
-	if not ok then
-		error(err, 0)
+		m.cur = measureStates()
+		if not quickInput then
+			quickInput = { }
+			for var in pairs(savedInput) do
+				quickInput[var] = { input[var] }
+			end
+			for var in pairs(uptime) do
+				quickInput[var] = { not states[1].off[var] }
+			end
+		end
+		quickReady = false
+		-- options that PoB hides because the build has no source for them, e.g. Rage without "Gain Rage on Hit"
+		local used = skillsUsed(env)
+		for var in pairs(savedInput) do
+			local option = loadConfigVars().byVar[var].data
+			local value = uptime[var] or input[var]
+			if value and value ~= 0 then
+				local flag, skills = option.ifPlayerFlag, option.ifSkill
+				local idle = flag and not env.player.modDB:Flag(nil, flag)
+				if skills then
+					idle = true
+					for _, name in ipairs(type(skills) == "table" and skills or { skills }) do
+						idle = idle and not used[name]
+					end
+				end
+				if idle then
+					t_insert(m.notes, string.format("%s has no effect: the build has no source for it", var))
+				end
+			end
+		end
+		table.sort(m.notes)
+
+		local plainS = cycleS - setupS - boostedS
+		local total = setupDps * setupS
+		for _, p in ipairs(parts) do
+			local part = m.cur[p.name]
+			local active = boostedS + (p.outside_window and plainS or 0)
+			if part.tail and part.dps > 0 then -- damage over time keeps ticking after the last hit of the window
+				part.tailS = m_min(part.tail, cycleS - active)
+				active = active + part.tailS
+			end
+			total = total + part.dps * active
+		end
+		m.setupS, m.setupDps, m.boostedS, m.plainS, m.cycleS = setupS, setupDps, boostedS, plainS, cycleS
+		m.average = total / cycleS
+		if withSurface and surface and surface ~= "none" then
+			setSurface("none")
+			m.base = measureStates()
+		end
+		return m
 	end
 
-	local plainS = cycleS - setupS - boostedS
-	local peak, total = 0, setupDps * setupS
-	local out = { }
-	for _, p in ipairs(parts) do
-		local r = cur[p.name]
-		peak = peak + r.dps
-		local active = boostedS + (p.outside_window and plainS or 0)
-		if r.tail and r.dps > 0 then -- damage over time keeps ticking after the last hit of the window
-			r.tailS = m_min(r.tail, cycleS - active)
-			active = active + r.tailS
+	function r.quick(nodes)
+		if not quickReady then
+			for var, saved in pairs(quickInput) do
+				input[var] = saved[1]
+			end
+			build.configTab:BuildModList()
+			gem.statSet[ge.id] = parts[1].stat_set
+			quickReady = true
 		end
-		total = total + r.dps * active
+		return (calcPass(nodes))
+	end
+
+	function r.restore()
+		gem.statSet[ge.id] = savedSet
+		restoreInput()
+		build.configTab:BuildModList()
+		quickReady = false
+	end
+	return r
+end
+
+-- one measurement with the warnings of the build; withSurface adds the result without the elemental ground
+local function measureRotation(args, withSurface)
+	local r = openRotation(args)
+	local ok, m = pcall(r.run, withSurface)
+	r.restore()
+	if not ok then
+		error(m, 0)
+	end
+	for _, line in ipairs(warnings()) do
+		t_insert(m.notes, line)
+	end
+	return m, r
+end
+
+function API.rotation_dps(args)
+	ensureBuild()
+	if evalRunning or build.buildFlag then
+		recalc("rotation_dps") -- summary and warnings come from the last full recalculation
+	end
+	local m, r = measureRotation(args, true)
+	local base, surface = m.base, r.surface
+
+	local peak = 0
+	local out = { }
+	for _, p in ipairs(r.parts) do
+		local part = m.cur[p.name]
+		peak = peak + part.dps
 		out[p.name] = {
-			dps = round(r.dps, 1), statSet = sets[p.stat_set].label, source = r.perHit and "PoB hit x profile rate" or "PoB",
-			perHit = r.perHit and round(r.perHit, 1), perSecond = r.rate and round(r.rate, 3), hitsPerTarget = r.hits, maxHitsPerTarget = r.maxHits,
-			intervalS = r.interval, durationS = r.duration and round(r.duration, 3), speedFactor = round(r.speedFactor, 4),
-			tailS = r.tailS and round(r.tailS, 2), applications = r.applications and round(r.applications, 1), fromSurface = base and round(r.dps - base[p.name].dps, 1) or nil,
+			dps = round(part.dps, 1), statSet = r.sets[p.stat_set].label, source = part.perHit and "PoB hit x profile rate" or "PoB",
+			perHit = part.perHit and round(part.perHit, 1), perSecond = part.rate and round(part.rate, 3), hitsPerTarget = part.hits, maxHitsPerTarget = part.maxHits,
+			intervalS = part.interval, durationS = part.duration and round(part.duration, 3), speedFactor = round(part.speedFactor, 4),
+			tailS = part.tailS and round(part.tailS, 2), applications = part.applications and round(part.applications, 1), fromSurface = base and round(part.dps - base[p.name].dps, 1) or nil,
 		}
 	end
 	local res = {
-		ok = true, profile = profileName, skill = ge.name, scenario = args.scenario, parts = out,
-		peakWindowDps = round(peak, 1), rotationAverageDps = round(cycleS > 0 and total / cycleS or 0, 1),
-		rotation = { cycleS = cycleS, setupS = setupS, setupDps = setupDps, windowS = boostedS, plainS = plainS, setup = setup,
+		ok = true, profile = r.profileName, skill = r.skill, scenario = args.scenario, parts = out,
+		peakWindowDps = round(peak, 1), rotationAverageDps = round(m.average, 1),
+		rotation = { cycleS = m.cycleS, setupS = m.setupS, setupDps = m.setupDps, windowS = m.boostedS, plainS = m.plainS, setup = m.setup, overhead = m.overhead,
 			formula = "sum(part dps x its active time) + setupDps x setupS, divided by cycleS" },
-		assumptions = { surface = surface or "as configured", surfaceChancePercent = base and chance or nil, modes = args.modes, extraMore = arr(extraMore),
-			config = scenario.config, configOverrides = args.config },
-		attackSpeed = { weaponAPS = weaponAPS and round(weaponAPS, 3), skillBaseMultiplier = skillBase },
-		summary = summary(), warnings = warnings(),
+		assumptions = { surface = surface or "as configured", surfaceChancePercent = base and r.chance or nil, modes = args.modes, extraMore = arr(m.extraMore), uptime = next(r.uptime) and r.uptime or nil, opening = m.opening,
+			config = r.scenario.config, configOverrides = args.config },
+		attackSpeed = { weaponAPS = m.weaponAPS and round(m.weaponAPS, 3), skillBaseMultiplier = m.skillBase },
+		summary = summary(), warnings = arr(m.notes),
 	}
 	if base then
 		local without = 0
-		for _, p in ipairs(parts) do
+		for _, p in ipairs(r.parts) do
 			without = without + base[p.name].dps
 		end
 		res.surface = { name = surface, total = round(peak - without, 1), peakWithoutSurface = round(without, 1) }
@@ -2821,6 +3265,65 @@ function API.cyclone_dps(args)
 	}
 end
 
+-- ====================================================================== trials
+-- Calls fn(try) and restores the build afterwards. try(change, measure) applies a change with the normal tools,
+-- returns the result of measure() and undoes the change, also after an error. Say with treeChanged if the change touches passives:
+-- another choice on a node leaves the list of allocated nodes as it was.
+local function runTrials(fn)
+	recalc("trials")
+	local xml = build:SaveDB("code")
+	local gemCounts = copyTable(GlobalGemAssignments) -- PoB's "too many gem groups" warning; not recounted on every recalculation
+	local tabs = { build.itemsTab, build.skillsTab, build.configTab }
+	local function try(change, measure, treeChanged)
+		local states, specState = { }, build.spec:CreateUndoState()
+		for i, tab in ipairs(tabs) do
+			states[i] = tab:CreateUndoState()
+		end
+		local allocated = allocSnapshot()
+		local ok, res = pcall(function()
+			change()
+			return measure()
+		end)
+		launch.promptMsg = nil
+		local sameTree = true
+		for id in pairs(build.spec.allocNodes) do
+			sameTree = sameTree and allocated[id]
+			allocated[id] = nil
+		end
+		if treeChanged or not sameTree or next(allocated) then -- restoring the tree is slow
+			build.spec:RestoreUndoState(specState)
+		end
+		for i, tab in ipairs(tabs) do
+			tab:RestoreUndoState(states[i])
+		end
+		return ok, res
+	end
+	trialRunning = true
+	local ok, res = pcall(fn, try)
+	trialRunning = false
+	wipeTable(GlobalGemAssignments)
+	for name, count in pairs(gemCounts) do
+		GlobalGemAssignments[name] = count
+	end
+	recalc("trials restore")
+	-- the order of some XML lists depends on the order of changes, so compare the parts
+	local function parts(text)
+		local list = { }
+		for part in text:gmatch("[^\n,]+") do
+			t_insert(list, part)
+		end
+		table.sort(list)
+		return t_concat(list, "\n")
+	end
+	if parts(build:SaveDB("code")) ~= parts(xml) then
+		API.load_build_xml({ xml = xml })
+	end
+	if not ok then
+		error(res, 0)
+	end
+	return res
+end
+
 -- ====================================================================== dispatcher
 function __pob_dispatch(reqJson)
 	local req, _, derr = dkjson.decode(reqJson)
@@ -2831,6 +3334,7 @@ function __pob_dispatch(reqJson)
 	if type(fn) ~= "function" then
 		return dkjson.encode({ ok = false, error = "unknown engine function: " .. tostring(req.fn) })
 	end
+	evalRunning = req.fn == "eval_lua"
 	local ok, res = xpcall(function()
 		return fn(req.args or { })
 	end, function(e)
@@ -2863,3 +3367,11 @@ function __pob_dispatch(reqJson)
 	end
 	return encoded
 end
+
+-- for the other files of this directory
+return {
+	fail = fail, arr = arr, obj = obj, lower = lower, round = round, ensureBuild = ensureBuild, warnings = warnings, getPath = getPath, trim = trim,
+	nodeBrief = nodeBrief, resolveNode = resolveNode, pointsInfo = pointsInfo, summary = summary, calcPass = calcPass, passes = function() return passCount end,
+	resolveGem = resolveGem, gemInstance = gemInstance, isGeneratedGroup = isGeneratedGroup, describeGroups = describeGroups, skillWarnings = skillWarnings,
+	recalc = recalc, itemWarnings = itemWarnings, openRotation = openRotation, measureRotation = measureRotation, runTrials = runTrials,
+}

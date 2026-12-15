@@ -34,12 +34,22 @@
     "boss": {
       "config": {"bannerPlanted": true, "multiplierRage": 30, "enemyMultiplierEnemyPresenceSeconds": 20, "enemyDistance": 15,
                  "buffOnslaught": false, "conditionKilledRecently": false, "multiplierKilledRecently": 0},
+      "uptime": {"bannerPlanted": 0.75},
+      "parts": {"disk": {"hits": 2}}
+    },
+    "boss_opening": {
+      "opening_s": 20,
+      "config": {"bannerPlanted": true, "enemyDistance": 15, "buffOnslaught": false, "conditionKilledRecently": false, "multiplierKilledRecently": 0},
+      "uptime": {"bannerPlanted": 0.75},
       "parts": {"disk": {"hits": 2}},
-      "extra_more": [{"name": "War Banner uptime 75% (manual)", "more_pct": -5.7110221529139}]
+      "overhead": [
+        {"name": "end of channel", "use_times": {"stat": "channel_end_duration_as_%_of_use_time", "scale": 0.01}},
+        {"name": "placing War Banner", "skill": "War Banner", "seconds": 0.25}
+      ]
     },
     "clear": {
       "config": {"bannerPlanted": true, "multiplierRage": 44, "enemyMultiplierEnemyPresenceSeconds": 0, "enemyDistance": 15,
-                 "buffOnslaught": true, "conditionKilledRecently": true, "multiplierKilledRecently": 10},
+                 "conditionKilledRecently": true, "multiplierKilledRecently": 10},
       "parts": {"disk": {"hits": 3}}
     },
     "pessimistic_boss": {
@@ -50,7 +60,7 @@
     },
     "pessimistic_clear": {
       "config": {"bannerPlanted": false, "multiplierRage": 0, "enemyMultiplierEnemyPresenceSeconds": 0, "enemyDistance": 15,
-                 "buffOnslaught": true, "conditionKilledRecently": true, "multiplierKilledRecently": 10, "conditionEnemyShocked": false},
+                 "conditionKilledRecently": true, "multiplierKilledRecently": 10, "conditionEnemyShocked": false},
       "parts": {"disk": {"hits": 3}},
       "surface": "none"
     }

@@ -30,7 +30,7 @@ Add it to your MCP client's configuration (for Claude Code, `.mcp.json` in your 
 }
 ```
 
-The examples install the head of `main`. For a fixed [version](#versions), append its tag: `git+https://github.com/svitkovsergey/pobpoe2mcp@v0.1.0`.
+The examples install the head of `main`. For a fixed [version](#versions), append its tag: `git+https://github.com/svitkovsergey/pobpoe2mcp@vX.Y.Z`.
 
 ### First start
 
@@ -47,7 +47,7 @@ uvx --from git+https://github.com/svitkovsergey/pobpoe2mcp pob-cli setup
 
 ## Features
 
-- 24 tools: passive tree, gems, items, config, stats, node power, weapon sets, rotations, import and export.
+- 26 tools: passive tree, gems, items, config, stats, node power, weapon sets, rotations, comparison of variants, tree search, import and export.
 - Includes a Claude Code skill that plans a complete build, from meta research to import codes.
 - Downloads and verifies Path of Building on first use.
 - Calculates the average DPS of a rotation for skills with several parts; a Cyclone profile is included.
@@ -79,12 +79,14 @@ Set variables in the `env` object of the server entry, for example `"env": {"POB
 | `search_nodes`, `alloc_nodes`, `dealloc_nodes`, `get_tree` | Passive tree with automatic pathing |
 | `node_power` | Rank unallocated nodes by gain in any stat |
 | `search_gems`, `set_skills`, `get_skills` | Gems, supports, socket groups |
-| `search_items`, `equip_item`, `list_items` | Uniques, bases, equipment from item text |
+| `search_items`, `equip_item`, `list_items` | Uniques, bases, equipment from item text; warnings about mods that cannot exist |
 | `weapon_sets` | Weapon sets 1-3 and the skills bound to them |
 | `set_config`, `list_config_options` | Configuration tab and custom modifiers |
 | `get_stats` | Any PoB output value |
 | `rotation_dps` | Peak and rotation average of any skill, by damage part |
 | `cyclone_dps` | `rotation_dps` for Cyclone |
+| `compare_variants` | Many changes of supports, items, config or passives in one call; the build stays as it is. [Details](docs/search.md) |
+| `optimize_tree` | Improves the passive tree of the loaded build by swapping branches. [Limits](docs/search.md#what-to-expect) |
 | `engine_info`, `eval_lua` | Versions and applied patch; debugging |
 
 One build is held in memory. Every change recalculates it and reports what PoB did not accept.
@@ -118,7 +120,7 @@ The skill researches the current meta and patch, measures every choice in PoB, a
 PoB computes each stat set of a skill separately. `rotation_dps` combines them: PoB supplies the hits with all modifiers, a skill profile supplies rates and timing. The skill must be in the main socket group.
 
 ```
-pob-cli call rotation_dps profile=cyclone scenario=boss --build my.xml
+pob-cli call rotation_dps profile=cyclone scenario=boss_opening --build my.xml
 ```
 
 `cyclone` is bundled; pass a profile object for any other skill. Formulas, profile format, scenarios and the data patch are described in [docs/rotation.md](docs/rotation.md).
@@ -128,7 +130,7 @@ pob-cli call rotation_dps profile=cyclone scenario=boss --build my.xml
 - The PoB GUI opens saved builds but shows neither rotations nor the effects of the data patch.
 - Timeless jewels are not calculated: the headless engine cannot read their data.
 - The engine makes no network requests: no import by link, no trade search.
-- PoB has no unique swords. Equip them as item text.
+- PoB has no unique swords, axes, claws, daggers or flails. Equip them as item text.
 - PoB 0.26.0 renamed many sword bases. Swords with an old base name disappear when an older build is loaded.
 
 ## Versions
@@ -150,6 +152,7 @@ uv run python tests/verify.py
 uv run python tests/mcp_handshake.py
 uv run python tests/cyclone_checks.py
 uv run python tests/skill_checks.py
+uv run python tests/search_checks.py
 ```
 
 The numbers in the tests are those of PoB 0.26.0.
