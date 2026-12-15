@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.0 (2026-12-15)
+
+### Features
+
+- **skill**: Support any agent, not only Claude Code
+  ([`2a7b844`](https://github.com/svitkovsergey/pobpoe2mcp/commit/2a7b84463853271e4d349409a4e3a96812833616))
+
+
 ## v0.1.1 (2026-12-15)
 
 ### Bug Fixes
