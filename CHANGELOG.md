@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v0.1.1 (2026-12-15)
+
+### Bug Fixes
+
+- **skill**: Build a second scheme only past a threshold
+  ([#2](https://github.com/svitkovsergey/pobpoe2mcp/pull/2),
+  [`fc2b9cb`](https://github.com/svitkovsergey/pobpoe2mcp/commit/fc2b9cbe1d4a091112ee9b81d4760cfe27224138))
+
+
 ## v0.1.0 (2026-12-15)
 
 ### Features
