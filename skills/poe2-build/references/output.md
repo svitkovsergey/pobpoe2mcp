@@ -76,7 +76,7 @@ This file is required even if the answer is "none". One row per slot and candida
 
 ## Build page
 
-One self-contained HTML file for someone who wants to play the build: final decisions, final numbers, and a short comparison for each choice. If a section can go without losing a decision or a number, leave it out.
+One self-contained, interactive HTML file, `index.html` in the build folder, for someone who wants to play the build: final decisions, final numbers, and a short comparison for each choice. If a section can go without losing a decision or a number, leave it out.
 
 1. **Header**: boss average as the headline; next to it the long fight average, labelled "for long fights", and the clear and pessimistic boss averages; the assumption that matters most, and one line with the game patch, PoB version, pobpoe2mcp version and date.
 2. **How to play**: the rotation and what must not be skipped.
@@ -99,7 +99,10 @@ Keep these in the `.md` files; the page neither retells them nor refers to them:
 - the full sensitivity table;
 - how the calculation, the data patch or the server works.
 
-Make it readable on a phone and in light and dark mode, and load nothing from other hosts. **Publish it as an artifact**, private to the user, and put the link into the final message. If the session has no tool for that, deliver `index.html`.
+Make it readable on a phone and in light and dark mode, and load nothing from other hosts. It must work when opened from disk (`file://`), including the copy buttons: if the browser blocks the clipboard, select the code instead.
+
+- **If you are Claude and have an artifact tool**, publish the file as an artifact, private to the user, and put the link into the final message.
+- **Otherwise** put the absolute path of `index.html` into the final message, and open the file in a browser if you can.
 
 ## Last check
 

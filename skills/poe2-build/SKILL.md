@@ -1,6 +1,6 @@
 ---
 name: poe2-build
-description: Plan and calculate a Path of Exile 2 build, from meta research to Path of Building import codes. Takes a class and a main skill or archetype, reads the poe.ninja PoE2 ladder and the latest patch notes, measures every choice in the real Path of Building engine through the bundled "pob" MCP server, audits the result for inflated numbers, and delivers a layout for each level stage, three gear sets, unique item advice, import codes and a build page. Use it whenever the user wants to make, theorycraft, optimise, compare, level or sanity-check a PoE2 build, asks for the best supports, passive tree, ascendancy, uniques or realistic DPS for a PoE2 skill, or wants PoB codes, even if they never say "Path of Building". Not for Path of Exile 1.
+description: Plan and calculate a Path of Exile 2 build, from meta research to Path of Building import codes. Takes a class and a main skill or archetype, reads the poe.ninja PoE2 ladder and the latest patch notes, measures every choice in the real Path of Building engine through the "pob" MCP server, audits the result for inflated numbers, and delivers a layout for each level stage, three gear sets, unique item advice, import codes and a build page. Use it whenever the user wants to make, theorycraft, optimise, compare, level or sanity-check a PoE2 build, asks for the best supports, passive tree, ascendancy, uniques or realistic DPS for a PoE2 skill, or wants PoB codes, even if they never say "Path of Building". Not for Path of Exile 1.
 argument-hint: "<class> <main skill or archetype> [league, ascendancy, budget, priorities, stages]"
 ---
 
@@ -8,9 +8,7 @@ argument-hint: "<class> <main skill or archetype> [league, ascendancy, budget, p
 
 Turn "class + main skill" into a build whose every number was measured in Path of Building (PoB) and whose every weak spot is named. Players will spend real time and currency on the result, so a lower number that holds in the game beats a higher one that does not.
 
-Request: $ARGUMENTS
-
-If the line above is empty, take the request from the conversation.
+Take the request from the arguments given with the skill or from the user's message.
 
 ## Who does what
 
@@ -49,21 +47,29 @@ For everything else take the default, state it in one line, and go on. Ask only 
 
 ## 2. Check the engine
 
-Call `engine_info` of the `pob` MCP server. Its tools are called `mcp__plugin_pobpoe2mcp_pob__<tool>` if the plugin is installed, and `mcp__pob__<tool>` if only the server is; this skill uses the bare names. If your tools are loaded on demand, search for them before deciding that they are missing.
+Call `engine_info` of the `pob` MCP server. This skill uses the bare tool names; your client may add a prefix, in Claude Code for example `mcp__plugin_pobpoe2mcp_pob__<tool>` with the plugin and `mcp__pob__<tool>` with the server alone. If your tools are loaded on demand, search for them before deciding that they are missing.
 
 | Answer | Do |
 |---|---|
 | Version data | Note `serverVersion`, `pobVersion`, `latestTreeVersion`, `dataPatch` and `pobDir` for the report, then check that PoB is current (below) |
-| "Path of Building is being prepared" | The server is downloading the PoB release (about 420 MB, first start only). Tell the user, start on the research and call again later. If they do not want the download, stop and tell them to disable the plugin |
-| Another error | Quote it. The server needs Windows x64, uv and Git; the README of the repository has the setup |
-| Data, but no `compare_variants` or `optimize_tree` tool | An old server. Ask the user to update it ([README](../../README.md#update)) and restart |
-| No such tools | Ask the user to install or enable the `pobpoe2mcp` plugin and restart the session |
+| "Path of Building is being prepared" | The server is downloading the PoB release (about 420 MB, first start only). Tell the user, start on the research and call again later. If they do not want the download, stop and tell them to disable the `pob` server or its plugin |
+| Another error | Quote it. The server needs Windows x64, uv and Git; the [README](https://github.com/svitkovsergey/pobpoe2mcp#install) has the setup |
+| Data, but no `compare_variants` or `optimize_tree` tool | An old server. Ask the user to update it ([README](https://github.com/svitkovsergey/pobpoe2mcp#update)) and restart |
+| No such tools | Ask the user to install or enable the `pob` server ([README](https://github.com/svitkovsergey/pobpoe2mcp#install)) and restart the session |
+
+**Command line.** Some steps need `pob-cli`. Run it from the same source as the `pob` server:
+
+```
+uvx --from "<source>" pob-cli <command>
+```
+
+`<source>` is the `--from` value of the `pob` server entry; with the Claude Code plugin, it is the plugin folder, two levels above this skill's folder. If you cannot find it, use `git+https://github.com/svitkovsergey/pobpoe2mcp@v<serverVersion>` and say so in the report. If a sandbox blocks the command, ask the user to allow it.
 
 **Always calculate on the latest PoB release.** Compare `pobVersion` with `tag_name` of `https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest`, which lists final releases only. If the check fails, say so in the report. If a newer release exists, tell the user and switch before calculating:
 
-1. Download it: `uvx --from "${CLAUDE_PLUGIN_ROOT}" pob-cli setup --version X.Y.Z`. The server checks the archive against the SHA-256 that GitHub publishes for the release. If there is none, it stops; use `--sha256` only with a checksum from the PoB project, never one computed from the downloaded file.
-2. Test it with the `pobDir` from the answer: `uvx --from "${CLAUDE_PLUGIN_ROOT}" pob-cli --pob-dir "<pobDir>" info`. It must start. Compare `dataPatch`: steps listed under `skipped` are native now.
-3. Ask the user to set `POB_VERSION` to `X.Y.Z` under `env` in Claude Code's `settings.json`, to remove `POB_DIR` if it is set, and to restart the session. Confirm the switch with `engine_info`.
+1. Download it: `pob-cli setup --version X.Y.Z`. The server checks the archive against the SHA-256 that GitHub publishes for the release. If there is none, it stops; use `--sha256` only with a checksum from the PoB project, never one computed from the downloaded file.
+2. Test it with the `pobDir` that setup prints: `pob-cli --pob-dir "<pobDir>" info`. It must start. Compare `dataPatch`: steps listed under `skipped` are native now.
+3. Ask the user to set `POB_VERSION` to `X.Y.Z` in the `env` of the `pob` server entry (with the Claude Code plugin: in `env` of `settings.json`), to remove `POB_DIR` if it is set, and to restart the session. Confirm the switch with `engine_info`.
 
 If the new release does not start or calculates obviously wrong, stay on the last version that works, quote the error, and write next to the headline numbers that they come from an older PoB. Never mix numbers of two versions.
 
@@ -93,7 +99,7 @@ Read [references/calculation.md](references/calculation.md) first; it has the wo
 5. **Audit** with [references/audit.md](references/audit.md). A result that looks very good needs it most.
 6. **Gear sets and stages**: the optimised build is the realistic set. Derive the starter and ceiling sets and one build per stage from it, and run the item, campaign and recovery checks of the audit on each. A second scheme gets the same steps only if the [rule for schemes](references/calculation.md#gear-sets) allows it.
 
-Call `save_build` after every accepted step, with an absolute path: the server does not know your working directory. The engine holds one build in memory and loses it on a restart. Subagents share it with you, so only one worker at a time may use the MCP server; parallel calculations need their own `pob-cli` process.
+Call `save_build` after every accepted step, with an absolute path: the server does not know your working directory. The engine holds one build in memory and loses it on a restart. Subagents may share it with you, so only one worker at a time may use the MCP server; parallel calculations need their own `pob-cli` process.
 
 ## 5. Review and verify
 
@@ -102,10 +108,8 @@ Call `save_build` after every accepted step, with an absolute path: the server d
 **Verify in a fresh process.** A long session can hide state that is not in the files. Write the verification script described in [references/audit.md](references/audit.md) and run it from the build folder in a new engine process, with `pobDir` from `engine_info`:
 
 ```
-uvx --from "${CLAUDE_PLUGIN_ROOT}" pob-cli --pob-dir "<pobDir>" run control.json --out control_out.json --quiet
+uvx --from "<source>" pob-cli --pob-dir "<pobDir>" run control.json --out control_out.json --quiet
 ```
-
-If `${CLAUDE_PLUGIN_ROOT}` is empty because only the server is installed, use `--from git+https://github.com/svitkovsergey/pobpoe2mcp` here and above.
 
 For the delivered builds publish only numbers that this run reproduces. Comparisons come from `measurements.md`.
 
@@ -120,9 +124,9 @@ Read [references/output.md](references/output.md) for files, sections and the bu
 - [ ] unique item recommendations, measured against a rare in the same slot
 - [ ] permanent campaign choices: act, quest, what to take, one measured number
 - [ ] a plain list, in the `.md` files, of what PoB does not calculate, and what the user will see differently in the PoB app
-- [ ] a short build page: final decisions, final numbers, a short measured comparison for each choice, import codes and sources. Publish it as a private artifact if the session can; otherwise deliver the HTML file
+- [ ] a short build page: final decisions, final numbers, a short measured comparison for each choice, import codes and sources. It is always a local `index.html`; if you are Claude and have an artifact tool, also publish it as a private artifact
 
-In the final message give the boss, long fight, clear and pessimistic numbers of the realistic set together, the biggest assumption behind them, the link to the page, and where the files are.
+In the final message give the boss, long fight, clear and pessimistic numbers of the realistic set together, the biggest assumption behind them, the page (the artifact link, otherwise the absolute path of `index.html`), and where the files are.
 
 ## Example
 
