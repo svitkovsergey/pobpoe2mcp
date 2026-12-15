@@ -45,7 +45,7 @@ One cycle is the setup, the boosted window and, if `cycle_s` is longer, a plain 
 | `tail_output` | PoB output with the duration of the damage over time |
 | `applications` | `{"from": part, "config": option}`: the number of active ailments that the earlier part `from` applies goes to the config option. Only for parts that always inflict the ailment; needs `tail_output` |
 
-`opening_s` averages what builds up over the first seconds of a fight. The values come from the build; `assumptions.opening` and `assumptions.extraMore` show them. An option that `config` or `uptime` sets keeps that value:
+`opening_s` averages what builds up over the first seconds of a fight. A scenario for a long fight uses it too and sets Rage and Presence in `config`: Burgeon and Momentum restart in every window whatever the fight length. The values come from the build; `assumptions.opening` and `assumptions.extraMore` show them. An option that `config` or `uptime` sets keeps that value:
 
 | Effect | Average |
 |---|---|
@@ -58,11 +58,7 @@ One cycle is the setup, the boosted window and, if `cycle_s` is longer, a plain 
 
 `window_s`, `interval_s`, `per_emission`, `hits` and `every_s` are numbers or `{"stat": "<PoB stat id>", "scale": x}`, read from the constant stats of the part's stat set (`window_s`: stat set 1).
 
-List the stat sets and constant stats of a skill with `eval_lua`:
-
-```lua
-local r = {} for i, s in ipairs(data.skills.EngagePlayer.statSets) do r[i] = { label = s.label, stats = s.constantStats } end return r
-```
+`search_gems(query, detail=true)` lists the stat sets of a skill and their constant stats in `statSets`.
 
 ## Cyclone
 
@@ -75,13 +71,15 @@ local r = {} for i, s in ipairs(data.skills.EngagePlayer.statSets) do r[i] = { l
 
 Only the strongest Bleeding deals damage. PoB estimates it from the attack rate of the spin, but only waves inflict Bleeding, so the profile passes the number of waves.
 
+The waves keep the enemy Bleeding all cycle, so `boss_opening`, `boss` and `clear` set `conditionEnemyBleeding`. With `modes: ["sand"]` pass `config: {"conditionEnemyBleeding": false}`.
+
 These defaults are assumptions, not game data: 1 hit per wave, 3 hits per disk, and attack speed scaling the wave rate but not the disk rate. A disk can hit at most once per 0.15 s of its duration, 8 times without duration modifiers.
 
 ### Scenarios
 
 Compare builds only under the same scenario.
 
-`boss_opening` is the average of the first 20 s and the number to judge a build by. `boss` is a long fight with Rage and Presence built up. It takes Burgeon and Momentum from the build, so set `multiplierChannelling` and `momentumDamage` there.
+`boss_opening` is the average of the first 20 s and the number to judge a build by. `boss` is a long fight with Rage and Presence built up. In all scenarios Burgeon and Momentum restart in each window, and every cycle has the end of the channel.
 
 | | `boss_opening` | `boss` | `clear` | `pessimistic_boss` | `pessimistic_clear` |
 |---|---|---|---|---|---|
@@ -89,8 +87,9 @@ Compare builds only under the same scenario.
 | Rage | average of 20 s | 30 | 44 or the build's maximum | 0 | 0 |
 | War Banner | 75% uptime | 75% uptime | always | no | no |
 | Enemy in your Presence (Attrition) | 10 s | 20 s | 0 s | 0 s | 0 s |
-| Burgeon and Momentum | average of the window | as in the build | as in the build | as in the build | as in the build |
-| End of the channel, placing the banner | yes | no | no | no | no |
+| Burgeon and Momentum | average of the window | average of the window | average of the window | average of the window | average of the window |
+| End of the channel | yes | yes | yes | yes | yes |
+| Placing the banner | yes | yes | yes | no | no |
 | Killed recently | no | no | yes | no | yes |
 | Onslaught | no | no | as in the build | no | as in the build |
 | Enemy Shocked | as in the build | as in the build | as in the build | no | no |
@@ -102,14 +101,10 @@ What separates `boss_opening` from `boss`, one step after another, on the [examp
 
 | Step | Average | Factor |
 |---|---|---|
-| `boss` | 815,185 | |
-| Rage 24.4 instead of 30: two jewels give 4 per second | 777,557 | −4.6% |
-| Enemy 10 s in Presence instead of 20 s (Attrition) | 741,110 | −4.7% |
-| Burgeon II: 30% on average instead of 40% | 688,248 | −7.1% |
-| Momentum: off for the first 0.58 s of 6 s | 669,410 | −2.7% |
-| End of the channel: 0.34 s per cycle | 642,255 | −4.1% |
-| Placing the banner: 0.25 s per cycle | 623,726 | −2.9% |
-| `boss_opening` | **623,726** | **−23.5%** |
+| `boss` | 686,062 | |
+| Rage 24.4 instead of 30: two jewels give 4 per second | 654,397 | −4.6% |
+| Enemy 10 s in Presence instead of 20 s (Attrition) | 623,726 | −4.7% |
+| `boss_opening` | **623,726** | **−9.1%** |
 
 Berek's Grip, Pass and Respite put Cyclone on elemental ground. PoB does not read that line, so pass `surface`.
 
@@ -131,6 +126,7 @@ Berek's Grip, Pass and Respite put Cyclone on elemental ground. PoB does not rea
 |---|---|
 | 181 attack skills have no base flags, so Melee and Area Damage modifiers do nothing | Flags estimated from the skill types and stats |
 | Skills that hit with both weapons count one hand | Stat map |
+| Haemorrhage's explosion and Perforate's drill hit with both weapons when dual wielding, although the game text gives them only less damage | Stat map without the double hit |
 | Cyclone gains nothing from elemental ground | Stat map and `cyclone…Ground` options, after PoB pull request [2763](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/pull/2763) |
 | Herald of Blood does not increase the Magnitude of Bleeding | Stat map |
 | Stoicism is capped at 20% | Cap raised to 30% |

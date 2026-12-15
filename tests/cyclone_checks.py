@@ -234,12 +234,32 @@ def main() -> int:
                                                                    {"name": "blast", "stat_set": 2, "output": "AverageDamage", "interval_s": 2}]}, window_s=4)
         exp = stats(t)["TotalDPS"] + e["parts"]["blast"]["perHit"] / 2
         check("rotation: inline profile for another skill", abs(e["rotationAverageDps"] - exp) < 1, f"{e['rotationAverageDps']} vs {exp:.1f}")
+        # a combo skill (two normal strikes, then a third at half speed) with the profile of the skill's rotation-profiles.md
+        t.new_build("Monk", level=90)
+        staff = "Rarity: Rare\nTest Staff\nStriking Quarterstaff\nItem Level: 80\n100% increased Physical Damage\nAdds 20 to 40 Physical Damage"
+        t.set_skills([{"skill": "Ice Strike", "level": 20}])
+        combo = {"skill_id": "IceStrikePlayer", "window_s": 1, "parts": [
+            {"name": "normal", "stat_set": 1, "output": "TotalDPS", "interval_s": 1, "hits": 0.5},
+            {"name": "third", "stat_set": 2, "output": "TotalDPS", "interval_s": 1, "hits": 0.5}], "scenarios": {"boss": {}}}
+        single = {"skill_id": "IceStrikePlayer", "window_s": 1, "parts": [{"name": "hit", "stat_set": 1, "output": "TotalDPS"}]}
+        select = "local g = build.skillsTab.socketGroupList[build.mainSocketGroup].gemList[1]; g.statSet = g.statSet or {}; g.statSet[g.gemData.grantedEffect.id] = %d; return 1"
+        for label, extra in (("", ""), (" +25% attack speed", "\n25% increased Attack Speed")):
+            t.equip_item("Weapon 1", item_text=staff + extra)
+            sets = {}
+            for i in (2, 1):
+                t.eval_lua(select % i, recalc=True)
+                sets[i] = t.get_stats(preset="", keys=["TotalDPS", "AverageDamage", "Speed"])["stats"]
+            exp = (2 * sets[1]["AverageDamage"] + sets[2]["AverageDamage"]) / (2 / sets[1]["Speed"] + 1 / sets[2]["Speed"])
+            got = t.rotation_dps(combo, scenario="boss")["rotationAverageDps"]
+            check(f"rotation: combo profile = (2 x hit1 + hit2) / (2 / speed1 + 1 / speed2){label}", abs(got / exp - 1) < 0.005, f"{got} vs {exp:.1f}")
+        got = t.rotation_dps(single)["rotationAverageDps"]
+        check("rotation: one-part profile = TotalDPS", abs(got - sets[1]["TotalDPS"]) < 0.5, f"{got} vs {sets[1]['TotalDPS']}")
 
         # the example of the skill: its numbers must come out of the box
         t.load_build(pob_code=EXAMPLE.read_text(encoding="utf-8").strip())
-        for scenario, surface, exp in (("boss_opening", "shocked", 623726), ("boss", "shocked", 815185), ("clear", "shocked", 859322), ("pessimistic_boss", None, 354501)):
+        for scenario, surface, exp in (("boss_opening", "shocked", 623726), ("boss", "shocked", 686062), ("clear", "shocked", 722661), ("pessimistic_boss", None, 307413)):
             got = t.rotation_dps("cyclone", scenario=scenario, surface=surface)["rotationAverageDps"]
-            check(f"skill example: {scenario}", round(got) == exp, f"{got} vs {exp}")
+            check(f"skill example: {scenario}", abs(got - exp) <= 0.5, f"{got} vs {exp}")
         exported = t.export_code()["code"]
         all_stats = t.get_stats("all")
         rotation = t.rotation_dps("cyclone", scenario="boss_opening", surface="shocked")
@@ -255,7 +275,17 @@ def main() -> int:
         check("rotation: opening averages Burgeon over 6 s", {"name": "Burgeon II ramp-up", "more_pct": round((130 / 140 - 1) * 100, 2)} in opening["assumptions"]["extraMore"], str(opening["assumptions"]["extraMore"]))
         off = t.rotation_dps("cyclone", scenario="boss_opening", config={"momentumDamage": False})
         check("rotation: config switches a ramp-up off", [e["name"] for e in off["assumptions"]["extraMore"]] == ["Burgeon II ramp-up"], str(off["assumptions"]["extraMore"]))
-        check("rotation: overhead extends the setup", abs(opening["rotation"]["setupS"] - t.rotation_dps("cyclone", scenario="boss")["rotation"]["setupS"] - sum(opening["rotation"]["overhead"].values())) < 0.002, str(opening["rotation"]))
+        check("rotation: overhead extends the setup", abs(opening["rotation"]["setupS"] - opening["rotation"]["setup"]["seconds"] - sum(opening["rotation"]["overhead"].values())) < 0.002, str(opening["rotation"]))
+        long = t.rotation_dps("cyclone", scenario="boss")
+        check("rotation: a long fight restarts Burgeon and has the overhead of every cycle",
+              any(e["name"] == "Burgeon II ramp-up" for e in long["assumptions"]["extraMore"]) and long["rotation"]["overhead"] == opening["rotation"]["overhead"],
+              str(long["assumptions"]["extraMore"]) + str(long["rotation"]["overhead"]))
+        check("rotation: the Bleeding condition does not change the example", round(t.rotation_dps("cyclone", scenario="boss_opening", surface="shocked", config={"conditionEnemyBleeding": False})["rotationAverageDps"]) == 623726, "")
+        bleed = t.compare_variants(profile="cyclone", scenarios=["boss_opening"], surface="shocked", variants=[
+            {"name": "Bloodletting", "nodes": {"add": [54990]}},
+            {"name": "Bloodletting, enemy not Bleeding", "nodes": {"add": [54990]}, "config": {"conditionEnemyBleeding": False}}])
+        gain = {r["name"]: r["changePercent"]["boss_opening"] for r in bleed["variants"]}
+        check("rotation: spin and disks count the Bleeding of the waves", gain["Bloodletting"] > gain["Bloodletting, enemy not Bleeding"] > 0, str(gain))
         share = lambda **kw: t.rotation_dps("cyclone", scenario="boss", **kw)["rotationAverageDps"]
         on, off, mixed, config = share(uptime={"bannerPlanted": 1}), share(uptime={"bannerPlanted": 0}), share(), share(config={"bannerPlanted": False})
         check("rotation: uptime weights both states", on > off and abs(mixed - (0.75 * on + 0.25 * off)) < 0.001 * on, f"{mixed} vs {on} / {off}")

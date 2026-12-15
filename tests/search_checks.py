@@ -63,7 +63,8 @@ def main() -> int:
             {"name": "all", "supports": [{"replace": support}], "items": {"Belt": belt}, "nodes": {"remove": [leaf]}},
         ]
         bad = [{"name": "bad gem", "supports": [{"replace": "Nope", "with": "Heft"}]}, {"name": "bad item", "items": {"Belt": "Nope"}},
-               {"name": "bad option", "config": {"nope": 1}}, {"name": "bad node", "nodes": {"add": [999999]}}, {"name": "bad key", "gems": []}]
+               {"name": "bad option", "config": {"nope": 1}}, {"name": "bad node", "nodes": {"add": [999999]}}, {"name": "bad key", "gems": []},
+               {"name": "nodes as a list", "nodes": [notable]}]
         res = t.compare_variants(variants + bad, scenarios=["boss", "clear"], **SCENARIO)
         check("compare: the build is unchanged", state() == before)
         check("compare: bad variants do not stop the others", {v["name"] for v in res["failed"]} == {v["name"] for v in bad} and len(res["variants"]) == len(variants),
@@ -189,6 +190,70 @@ def main() -> int:
         armour = ("Body Armour", "Thane Mail", "+46% of Armour also applies to Elemental Damage")
         check("items: a tier above the item level", not item_warnings(*armour, level=81) and "needs item level 81" in "".join(item_warnings(*armour, level=80)))
         check("items: list_items repeats it", any("needs item level 81" in w for w in t.list_items()["warnings"]))
+
+        # ---------------------------------------------------------------- 4. failed calls, item sets, slots, nodes
+        load()
+        for name, call in {
+            "a class with another class's ascendancy": lambda: t.set_character(class_name="Warrior", ascendancy="Master at Arms"),
+            "a class with a bad level": lambda: t.set_character(class_name="Warrior", level=0),
+            "new_build with a bad ascendancy": lambda: t.new_build("Warrior", "Master at Arms", 90),
+            "weapon_sets with a bad active_set": lambda: t.weapon_sets(items=[{"set": 1, "unique": "Hrimnor's Hymn"}], active_set=5),
+            "set_skills with a bad main_group": lambda: t.set_skills([{"skill": "Earthquake"}], main_group=3),
+            "set_skills with an unknown key": lambda: t.set_skills([{"skill": "Cyclone", "support": ["Heft"]}]),
+            "set_skills with an unknown gem key": lambda: t.set_skills([{"gems": [{"name": "Cyclone", "lvl": 3}]}]),
+            "weapon_sets with an unknown item key": lambda: t.weapon_sets(items=[{"set": 2, "slots": "Weapon 1", "unique": "Hrimnor's Hymn"}]),
+            "weapon_sets with an unknown skill_groups key": lambda: t.weapon_sets(skill_groups=[{"group": 1, "sets": [1], "active": True}]),
+        }.items():
+            try:
+                call()
+                check(f"rejected: {name}", False)
+            except PobError as exc:
+                check(f"rejected: {name}, the build is unchanged", state() == before, exc)
+
+        load()
+        copy = "build.itemsTab:CopyItemSet(build.itemsTab.activeItemSetId, 'Copy') build.treeTab:CopyTree(1, 'Copy') return 1"
+        t.eval_lua(copy)
+        t.load_build(xml=t.engine.call("save_build_xml")["xml"])
+        other = ("local it, spec = build.itemsTab, build.treeTab.specList[2] local jewels, nodes, items = 0, 0, 0 "
+                 "for _, id in pairs(spec.jewels) do if id ~= 0 then jewels = jewels + 1 end end "
+                 "for _ in pairs(spec.allocNodes) do nodes = nodes + 1 end for _ in pairs(it.items) do items = items + 1 end "
+                 "return { it.itemSets[it.itemSetOrderList[2]].Helmet.selItemId, jewels, nodes, items }")
+        old = t.eval_lua(other)["value"]
+        jewel_slot = next(s["slot"] for s in t.list_items()["slots"] if s["slot"].startswith("Jewel") and "item" in s)
+        t.equip_item("Helmet", unique="Black Sun Crest")
+        t.equip_item(jewel_slot, "Rarity: RARE\nTest Jewel\nRuby\n+10% to Fire Resistance")
+        now = t.eval_lua(other)["value"]
+        t.equip_item("Helmet", unique="Black Sun Crest")
+        check("items: another item set and tree spec keep a replaced item", now == [*old[:3], old[3] + 2] and t.eval_lua(other)["value"][3] == old[3] + 2,
+              f"{old} -> {now}")
+
+        load()
+        charm = lambda: next(s for s in t.list_items()["slots"] if s["slot"] == "Charm 1")
+        off = charm()
+        ehp = t.get_stats(preset="", keys=["TotalEHP"])["stats"]["TotalEHP"]
+        on = t.engine.call("equip_item", {"slot": "Charm 1", "active": True})
+        t.load_build(xml=t.engine.call("save_build_xml")["xml"])
+        check("items: a charm is switched on and stays on", off.get("active") is False and on.get("active") is True and on["summary"]["TotalEHP"] > ehp
+              and charm().get("active") is True and charm()["item"]["name"] == off["item"]["name"], on["summary"])
+
+        load()
+        ws_node = t.eval_lua("for id, n in pairs(build.spec.allocNodes) do if n.allocMode == 1 then return id end end")["value"]
+        moved = t.alloc_nodes([ws_node], weapon_set=2)
+        check("nodes: a weapon set 1 passive is not reported as allocated in set 2", moved["ok"] is False and "weapon set 1" in moved["errors"][0]
+              and t.alloc_nodes([ws_node], weapon_set=1)["ok"], moved["errors"])
+        power = t.node_power(stat="PhysicalDamageReduction", max_distance=3, top_n=5)["nodes"]
+        check("nodes: node_power sees a stat of the EHP pass", any(n["delta"] > 0 for n in power), [(n["name"], n["delta"]) for n in power])
+
+        others = ["Flask buffs/false/+10 to Dexterity", "Aura/true/+5 to Intelligence"]
+        for default in ("{ title = 'Default', enabled = true, text = '' }, ", ""):
+            t.eval_lua("local cs = build.configTab.configSets[build.configTab.activeConfigSetId] cs.customModsList = { " + default +
+                       "{ title = 'Flask buffs', enabled = false, text = '+10 to Dexterity' }, "
+                       "{ title = 'Aura', enabled = true, text = '+5 to Intelligence' } } return 1")
+            t.set_config(custom_mods="+10 to Strength")
+            kept = t.eval_lua("local out = { } for _, b in ipairs(build.configTab.configSets[build.configTab.activeConfigSetId].customModsList) do "
+                              "out[#out + 1] = b.title .. '/' .. tostring(b.enabled) .. '/' .. b.text end return out")["value"]
+            check(f"config: custom_mods keeps the other blocks ({'with' if default else 'without'} a Default block)",
+                  kept == ["Default/true/+10 to Strength"] + others, kept)
     finally:
         t.engine.close()
 

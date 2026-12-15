@@ -86,7 +86,7 @@ uvx --from git+https://github.com/svitkovsergey/pobpoe2mcp pob-cli setup
 
 ## Features
 
-- 26 tools: passive tree, gems, items, config, stats, node power, weapon sets, rotations, comparison of variants, tree search, import and export.
+- 25 tools, plus `eval_lua` for debugging: passive tree, gems, items, config, stats, node power, weapon sets, rotations, comparison of variants, tree search, import and export.
 - Includes an agent skill that plans a complete build, from meta research to import codes.
 - Downloads and verifies Path of Building on first use.
 - Calculates the average DPS of a rotation for skills with several parts; a Cyclone profile is included.
@@ -107,6 +107,7 @@ Environment variables ([where to set them](#differences-by-agent)):
 | `POB_MCP_HOME` | Cache for PoB and logs | `~/.cache/pobpoe2mcp` |
 | `POB_MCP_DATA` | Directory for `engine.log` | `data` in `POB_MCP_HOME` |
 | `POB_MCP_TIMEOUT` | Seconds per engine call | `300` |
+| `POB_MCP_EVAL` | `1` offers `eval_lua` over MCP | |
 | `POB_MCP_NO_PATCH` | `1` turns the [data patch](docs/rotation.md#data-patch) off | |
 
 ## Tools
@@ -123,14 +124,16 @@ Environment variables ([where to set them](#differences-by-agent)):
 | `set_config`, `list_config_options` | Configuration tab and custom modifiers |
 | `get_stats` | Any PoB output value |
 | `rotation_dps` | Peak and rotation average of any skill, by damage part |
-| `cyclone_dps` | `rotation_dps` for Cyclone |
+| `cyclone_dps` | `rotation_dps` for Cyclone, with a fixed setup time |
 | `compare_variants` | Many changes of supports, items, config or passives in one call; the build stays as it is. [Details](docs/search.md) |
 | `optimize_tree` | Improves the passive tree of the loaded build by swapping branches. [Limits](docs/search.md#what-to-expect) |
 | `engine_info`, `eval_lua` | Versions and applied patch; debugging |
 
-One build is held in memory. Every change recalculates it and reports what PoB did not accept.
+One build is held in memory. Every change recalculates it and reports what PoB did not accept; a change that fails leaves the build as it was, except that `alloc_nodes` and `dealloc_nodes` still apply the nodes their `errors` do not list. If the engine stopped, the next call restarts it and says that the build must be loaded again.
 
-`eval_lua` runs arbitrary Lua with your user's permissions. Allow it only for clients you trust.
+A long `optimize_tree` run (many `evaluations`) can exceed the engine timeout: raise `POB_MCP_TIMEOUT` and the client's tool timeout.
+
+`eval_lua` runs arbitrary Lua with your user's permissions. The MCP server offers it only with `POB_MCP_EVAL=1`; `pob-cli` always has it. Enable it only for clients you trust.
 
 ## CLI
 

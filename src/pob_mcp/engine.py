@@ -18,6 +18,8 @@ from . import pob_setup
 from .errors import PobError
 
 PKG_DIR = Path(__file__).resolve().parent
+# Lua functions that replace the build or do not read it: they may run on a freshly restarted engine
+BUILD_FREE = {"new_build", "load_build_xml", "engine_info"}
 
 
 def default_user_dir() -> Path:
@@ -38,6 +40,7 @@ class PobEngine:
         self._lock = threading.RLock()
         self._next_id = 0
         self._log_fh = None
+        self._started = False  # an engine was running before, so a restart loses its build
         self.timeout = float(os.environ.get("POB_MCP_TIMEOUT", "300"))  # seconds per engine call
 
     # ------------------------------------------------------------------ lifecycle
@@ -82,6 +85,7 @@ class PobEngine:
             self.close()
             raise PobError(f"engine startup failed: {err} (see {self.user_dir / 'engine.log'})")
         self.startup_ms = hello.get("startup_ms")
+        self._started = True
         return self
 
     def close(self) -> None:
@@ -134,13 +138,20 @@ class PobEngine:
     def call(self, fn: str, args: dict[str, Any] | None = None, *, log: bool = False) -> Any:
         """Call a Lua API function; returns its result or raises PobError."""
         with self._lock:
-            if not self.proc or self.proc.poll() is not None:
-                # note: a restarted engine holds an empty build, not the previous state
-                self._start_locked()
             self._next_id += 1
             req = {"id": self._next_id, "fn": fn, "args": args or {}, "log": log}
-            self.proc.stdin.write(json.dumps(req, ensure_ascii=False).encode("utf-8") + b"\n")
-            self.proc.stdin.flush()
+            line = json.dumps(req, ensure_ascii=False).encode("utf-8") + b"\n"
+            for _ in range(2):
+                self._ensure_running(fn)
+                try:
+                    self.proc.stdin.write(line)
+                    self.proc.stdin.flush()
+                    break
+                except OSError:  # it died after the check; the next pass restarts it
+                    self.proc.kill()
+                    self.close()
+            else:
+                raise PobError(f"could not send the call to the engine; see {self.user_dir / 'engine.log'}")
             resp = self._read()
         if not resp.get("ok"):
             raise PobError(resp.get("error", "unknown engine error"), resp.get("trace"))
@@ -148,6 +159,17 @@ class PobEngine:
         if log and isinstance(result, dict) and resp.get("log"):
             result["_log"] = resp["log"]
         return result
+
+    def _ensure_running(self, fn: str) -> None:
+        """Start the engine; after a restart raise once unless `fn` does not need the lost build."""
+        if self.proc and self.proc.poll() is None:
+            return
+        lost = self._started
+        self.close()
+        self._start_locked()
+        if lost and fn not in BUILD_FREE:
+            raise PobError("the engine had stopped and was restarted, so the build was lost; load it again "
+                           "(load_build) or start a new one (new_build)")
 
     def eval(self, code: str) -> Any:
         return self.call("eval_lua", {"code": code})["value"]

@@ -171,6 +171,29 @@ def patch_part() -> None:
         check("and skips data that PoB already has", not again["added"] and not again["changed"] and bool(again["skipped"]))
 
 
+def restart_part() -> None:
+    """An engine that died since the last call is restarted, and the next call says the build was lost."""
+    with PobEngine() as engine:
+        tools = PobTools(engine)
+        check("the first start needs no reload", tools.new_build("Warrior", level=50)["class"] == "Warrior")
+        engine.proc.kill()
+        engine.proc.wait()
+        check("a death while idle is reported", "build was lost" in error_of(tools.get_tree))
+        check("only once", bool(tools.get_tree()["points"]))
+        engine.proc.kill()
+        engine.proc.wait()
+        check("new_build needs no reload", tools.new_build("Warrior", level=50)["class"] == "Warrior")
+        engine.timeout = 2
+        check("a hanging call is killed", "did not answer" in error_of(tools.eval_lua, "while true do end"))
+        engine.timeout = 300
+        check("and the next call says the build was lost", "build was lost" in error_of(tools.get_stats))
+        engine.proc.kill()
+        engine.proc.wait()
+        engine.proc.poll = lambda: None  # looks alive: the write to its stdin fails
+        check("a failed write is reported the same way", "build was lost" in error_of(tools.get_tree))
+        check("and the engine works again", bool(tools.get_tree()["points"]))
+
+
 def main() -> int:
     env = {name: os.environ.get(name) for name in ("POB_MCP_HOME", "POB_DIR", "POB_VERSION")}
     with tempfile.TemporaryDirectory() as tmp:
@@ -181,6 +204,7 @@ def main() -> int:
             os.environ[name] = value
     version_part()
     patch_part()
+    restart_part()
     print(f"\n{count - len(failures)}/{count} checks passed")
     return 1 if failures else 0
 

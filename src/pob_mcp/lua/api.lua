@@ -390,8 +390,8 @@ function API.eval_lua(args)
 end
 
 -- ====================================================================== character
-local function findClass(name)
-	local tree = build.spec.tree
+local function findClass(name, tree)
+	tree = tree or build.spec.tree
 	local want = lower(name)
 	for className, classId in pairs(tree.classNameMap) do
 		if lower(className) == want then
@@ -406,13 +406,12 @@ local function findClass(name)
 	fail("unknown class '%s'; available: %s", tostring(name), t_concat(names, ", "))
 end
 
-local function findAscendancy(name)
-	local tree = build.spec.tree
+local function findAscendancy(name, class)
 	local want = lower(name)
 	if want == "" or want == "none" then
 		return 0, "None"
 	end
-	local class = build.spec.curClass
+	class = class or build.spec.curClass
 	for ascId, asc in pairs(class.classes or { }) do
 		if lower(asc.name) == want or lower(asc.id) == want then
 			return ascId, asc.name
@@ -425,7 +424,6 @@ local function findAscendancy(name)
 		end
 	end
 	table.sort(names)
-	local other = tree.ascendNameMap[name]
 	fail("ascendancy '%s' is not available for class %s; available: %s", tostring(name), class.name, t_concat(names, ", "))
 end
 
@@ -438,6 +436,14 @@ local function characterInfo()
 		levelAutoMode = build.characterLevelAutoMode,
 		treeVersion = spec.treeVersion,
 	}
+end
+
+local function levelArg(value)
+	local level = tonumber(value)
+	if not level or level < 1 or level > 100 or level ~= m_floor(level) then
+		fail("level must be an integer 1..100")
+	end
+	return level
 end
 
 local function applyCharacter(args)
@@ -467,10 +473,7 @@ local function applyCharacter(args)
 		end
 	end
 	if args.level ~= nil then
-		local level = tonumber(args.level)
-		if not level or level < 1 or level > 100 or level ~= m_floor(level) then
-			fail("level must be an integer 1..100")
-		end
+		local level = levelArg(args.level)
 		build.characterLevel = level
 		build.characterLevelAutoMode = false
 		if build.controls.characterLevel then
@@ -486,6 +489,15 @@ local function applyCharacter(args)
 end
 
 function API.new_build(args)
+	-- check the arguments before the current build is discarded
+	local tree = main.tree[latestTreeVersion]
+	if args.class ~= nil then
+		local classId = findClass(args.class, tree)
+		if args.ascendancy ~= nil then
+			findAscendancy(args.ascendancy, tree.classes[classId])
+		end
+	end
+	levelArg(args.level or 1)
 	if GlobalCache and GlobalCache.cachedData then
 		wipeGlobalCache()
 	end
@@ -557,6 +569,14 @@ function API.load_build_xml(args)
 	res.items = nItems
 	res.summary = summary()
 	res.warnings = warnings()
+	-- the same test as PoB's "convert tree" banner (TreeTab)
+	for i, spec in ipairs(build.treeTab.specList) do
+		if not spec.treeVersion:match("^" .. latestTreeVersion) then
+			t_insert(res.warnings, string.format("tree spec %d%s uses passive tree %s, older than the engine's %s: PoB calculates the old tree "
+				.. "with current items and gems (convert it in PoB or rebuild the tree)", i, spec.title and (" '" .. spec.title .. "'") or "",
+				spec.treeVersion, latestTreeVersion))
+		end
+	end
 	return res
 end
 
@@ -801,7 +821,14 @@ local function pointsInfo()
 	local used, ascUsed, secAscUsed, sockets, ws1, ws2, ws3 = spec:CountAllocNodes()
 	local o = build.calcsTab.mainOutput
 	local extra = o and o.ExtraPoints or 0
-	local questPoints = build.acts and build.acts[build.maxActs] and build.acts[build.maxActs].questPoints or 0
+	local questPointsTotal = build.acts and build.acts[build.maxActs] and build.acts[build.maxActs].questPoints or 0
+	-- quest points of the acts that PoB's act table puts at or below this level (as EstimatePlayerProgress uses it)
+	local questPoints = 0
+	for _, act in ipairs(build.acts or { }) do
+		if act.level <= build.characterLevel then
+			questPoints = m_max(questPoints, act.questPoints)
+		end
+	end
 	local wsMostUsed = m_max(ws1, ws2, ws3)
 	-- same accounting as Build.lua EstimatePlayerProgress: a weapon set point is paid once per "slot"
 	local weaponSetCount = m_max(build.itemsTab:GetWeaponSetCount(), ws3 > 0 and 3 or 2)
@@ -816,14 +843,16 @@ local function pointsInfo()
 		used = normalUsed,
 		availableAtLevel = availableAtLevel,
 		remaining = availableAtLevel - normalUsed,
-		maxAtLevel100 = 99 + questPoints + extra,
+		maxAtLevel100 = 99 + questPointsTotal + extra,
 		questPoints = questPoints,
+		questPointsTotal = questPointsTotal,
 		extraPoints = extra,
 		ascendancyUsed = ascUsed,
 		ascendancyMax = 8,
 		weaponSet1Used = ws1,
 		weaponSet2Used = ws2,
 		weaponSet3Used = ws3,
+		-- weapon set points come from the same quests; PoB's own warning counts all of them at every level
 		weaponSetMax = questPoints + (o and o.PassivePointsToWeaponSetPoints or 0),
 		jewelSockets = sockets,
 		level = build.characterLevel,
@@ -889,7 +918,12 @@ function API.alloc_nodes(args)
 			end
 			if entry.ok == nil then
 				if node.alloc then
-					if variantOpt then
+					local mode = node.allocMode or 0
+					if mode ~= weaponSet then
+						entry.ok = false
+						entry.error = string.format("already allocated as %s; PoB keeps one allocation per node: dealloc_nodes it first",
+							mode == 0 and "a normal passive" or ("a weapon set " .. mode .. " passive"))
+					elseif variantOpt then
 						local okSwitch = spec:SwitchVariantNode(node.id, variantOpt.effectId)
 						spec:BuildAllDependsAndPaths()
 						entry.ok = okSwitch and true or false
@@ -1280,6 +1314,16 @@ local function gemBrief(gemData, detail)
 			if lvl then
 				out.levelRequirementAtMax = lvl.levelRequirement
 			end
+			if ge.statSets and ge.statSets[1] then
+				out.statSets = { }
+				for index, set in ipairs(ge.statSets) do
+					local constant = { }
+					for _, stat in ipairs(set.constantStats or { }) do
+						constant[stat[1]] = stat[2]
+					end
+					t_insert(out.statSets, { index = index, label = set.label, constantStats = obj(constant) })
+				end
+			end
 		end
 	end
 	return out
@@ -1455,6 +1499,20 @@ function API.get_skills()
 	return { mainSocketGroup = build.mainSocketGroup, groups = groups, warnings = arr(skillWarnings(groups)), summary = summary() }
 end
 
+local GROUP_KEYS = { skill = true, level = true, quality = true, supports = true, gems = true, label = true, enabled = true, main = true,
+	include_in_full_dps = true, main_active_skill = true }
+local GEM_KEYS = { name = true, level = true, quality = true, enabled = true, count = true }
+
+-- "a, b, c": the sorted keys of a set, for error messages
+local function keyList(set)
+	local keys = { }
+	for key in pairs(set) do
+		t_insert(keys, key)
+	end
+	table.sort(keys)
+	return t_concat(keys, ", ")
+end
+
 function API.set_skills(args)
 	ensureBuild()
 	local st = build.skillsTab
@@ -1466,6 +1524,11 @@ function API.set_skills(args)
 	local prepared, errors, notes = { }, { }, { }
 	local mainRequested
 	for gi, gspec in ipairs(specs) do
+		for key in pairs(type(gspec) == "table" and gspec or { }) do
+			if not GROUP_KEYS[key] then
+				t_insert(errors, string.format("group %d: unknown key '%s' (use %s)", gi, tostring(key), keyList(GROUP_KEYS)))
+			end
+		end
 		-- shorthand: {skill, level?, quality?, supports: [...]} == {gems: [skill, supports...]}
 		if type(gspec) == "table" and gspec.gems == nil and type(gspec.skill) == "string" then
 			local gems = { { name = gspec.skill, level = gspec.level, quality = gspec.quality } }
@@ -1488,6 +1551,11 @@ function API.set_skills(args)
 			for _, gem in ipairs(gspec.gems) do
 				if type(gem) == "string" then
 					gem = { name = gem }
+				end
+				for key in pairs(gem) do
+					if not GEM_KEYS[key] then
+						t_insert(errors, string.format("group %d: unknown gem key '%s' (use %s)", gi, tostring(key), keyList(GEM_KEYS)))
+					end
 				end
 				local gemData, err, note = resolveGem(gem.name)
 				if not gemData then
@@ -1516,8 +1584,12 @@ function API.set_skills(args)
 			t_insert(prepared, group)
 		end
 	end
+	local mainGroup = tonumber(args.main_group)
+	if args.main_group ~= nil and not (mainGroup and mainGroup >= 1 and mainGroup <= #specs and mainGroup == m_floor(mainGroup)) then
+		t_insert(errors, string.format("main_group must be the index of one of the given groups, 1..%d", #specs))
+	end
 	if #errors > 0 then
-		fail("set_skills rejected, nothing was changed: %s", t_concat(errors, "; "))
+		fail("set_skills rejected: %s", t_concat(errors, "; "))
 	end
 	-- 2. apply
 	local replace = args.replace ~= false
@@ -1534,17 +1606,14 @@ function API.set_skills(args)
 		t_insert(st.socketGroupList, group)
 	end
 	local mainIndex
-	if tonumber(args.main_group) then
-		mainIndex = firstNewIndex + tonumber(args.main_group) - 1
+	if mainGroup then
+		mainIndex = firstNewIndex + mainGroup - 1
 	elseif mainRequested then
 		mainIndex = firstNewIndex + mainRequested - 1
 	elseif replace and #prepared > 0 then
 		mainIndex = firstNewIndex
 	end
 	if mainIndex then
-		if not st.socketGroupList[mainIndex] then
-			fail("main_group %s is out of range (1..%d)", tostring(args.main_group), #prepared)
-		end
 		build.mainSocketGroup = mainIndex
 	end
 	if build.mainSocketGroup > #st.socketGroupList then
@@ -1745,6 +1814,34 @@ local function findSlot(name)
 	fail("unknown slot '%s'; currently usable slots: %s", tostring(name), t_concat(names, ", "))
 end
 
+-- PoB's DeleteItem also empties the item's slots in the other item sets and its sockets in the other tree specs
+local function itemReferenced(id)
+	for _, set in pairs(build.itemsTab.itemSets) do
+		for _, entry in pairs(set) do
+			if type(entry) == "table" and entry.selItemId == id then
+				return true
+			end
+		end
+	end
+	for _, spec in ipairs(build.treeTab.specList) do
+		for _, jewelId in pairs(spec.jewels) do
+			if jewelId == id then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- flasks and charms count only while active (the checkbox of their slot in PoB)
+local function hasActiveFlag(slotName)
+	return slotName:match("^Flask") ~= nil or slotName:match("^Charm") ~= nil
+end
+local function setSlotActive(slot, active)
+	slot.active = active
+	build.itemsTab.activeItemSet[slot.slotName].active = active
+end
+
 -- mods of the equipped rare and magic items that cannot exist
 local function itemWarnings()
 	local lines = { }
@@ -1783,6 +1880,9 @@ function API.list_items(args)
 			if item and not s.active then
 				entry.inactive = true
 			end
+			if item and hasActiveFlag(s.name) then
+				entry.active = s.slot.active and true or false
+			end
 			t_insert(slots, entry)
 		end
 	end
@@ -1814,6 +1914,10 @@ function API.equip_item(args)
 	if slot.nodeId and not build.spec.allocNodes[slot.nodeId] then
 		fail("jewel socket node %d is not allocated; allocate it first", slot.nodeId)
 	end
+	local active = args.active
+	if active ~= nil and (type(active) ~= "boolean" or not hasActiveFlag(slotName)) then
+		fail("active must be true or false, and only for a Flask or Charm slot")
+	end
 	local previous = slot.selItemId ~= 0 and itemsTab.items[slot.selItemId] or nil
 	local raw = args.item_text
 	if args.unique then
@@ -1842,19 +1946,21 @@ function API.equip_item(args)
 		end
 		raw = found:BuildRaw()
 	end
+	if active ~= nil and raw == nil then
+		-- switch the equipped flask or charm on or off
+		if not previous then
+			fail("slot '%s' is empty", slotName)
+		end
+		setSlotActive(slot, active)
+		itemsTab:AddUndoState()
+		recalc("equip_item")
+		return { ok = true, slot = slotName, item = itemBrief(previous, false), active = active, summary = summary(), warnings = warnings() }
+	end
 	if raw == nil or (type(raw) == "string" and (lower(raw) == "none" or not raw:match("%S"))) then
 		-- unequip (and drop the item from the build unless asked to keep it)
 		slot:SetSelItemId(0)
-		if previous and args.keep_previous ~= true then
-			local stillUsed = false
-			for _, other in pairs(itemsTab.slots) do
-				if other.selItemId == previous.id then
-					stillUsed = true
-				end
-			end
-			if not stillUsed then
-				pcall(itemsTab.DeleteItem, itemsTab, previous)
-			end
+		if previous and args.keep_previous ~= true and not itemReferenced(previous.id) then
+			pcall(itemsTab.DeleteItem, itemsTab, previous)
 		end
 		itemsTab:PopulateSlots()
 		itemsTab:AddUndoState()
@@ -1885,17 +1991,12 @@ function API.equip_item(args)
 	if slot.selItemId ~= item.id then
 		fail("PoB refused to equip '%s' in '%s' (slot still holds item id %s)", tostring(item.name), slotName, tostring(slot.selItemId))
 	end
-	if previous and args.keep_previous ~= true then
+	if previous and args.keep_previous ~= true and not itemReferenced(previous.id) then
 		-- drop the replaced item so the build does not accumulate unused items
-		local stillUsed = false
-		for _, other in pairs(itemsTab.slots) do
-			if other.selItemId == previous.id then
-				stillUsed = true
-			end
-		end
-		if not stillUsed then
-			pcall(itemsTab.DeleteItem, itemsTab, previous)
-		end
+		pcall(itemsTab.DeleteItem, itemsTab, previous)
+	end
+	if active ~= nil then
+		setSlotActive(slot, active)
 	end
 	recalc("equip_item")
 	if slot.selItemId ~= item.id then
@@ -1910,6 +2011,9 @@ function API.equip_item(args)
 		summary = summary(),
 		warnings = warnings(),
 	}
+	if hasActiveFlag(slotName) then
+		res.active = slot.active and true or false
+	end
 	for _, problem in ipairs(itemProblems(item)) do
 		t_insert(res.warnings, slotName .. ": " .. problem)
 	end
@@ -2077,7 +2181,7 @@ function API.set_config(args)
 	local customLines, customReport
 	if args.custom_mods ~= nil then
 		if type(args.custom_mods) ~= "string" then
-			fail("custom_mods must be a string with one modifier per line ('' clears them)")
+			fail("custom_mods must be a string with one modifier per line for the 'Default' block ('' empties it)")
 		end
 		customLines, customReport = { }, { }
 		local bad = { }
@@ -2094,7 +2198,7 @@ function API.set_config(args)
 			end
 		end
 		if #bad > 0 then
-			fail("set_config rejected, nothing was changed: PoB cannot parse custom modifier line(s): %s", t_concat(bad, " | "))
+			fail("set_config rejected: PoB cannot parse custom modifier line(s): %s", t_concat(bad, " | "))
 		end
 	end
 	local resetList = args.reset or { }
@@ -2126,7 +2230,7 @@ function API.set_config(args)
 		end
 	end
 	if #errors > 0 then
-		fail("set_config rejected, nothing was changed: %s", t_concat(errors, "; "))
+		fail("set_config rejected: %s", t_concat(errors, "; "))
 	end
 	local input = configInput()
 	local before = summary()
@@ -2141,8 +2245,22 @@ function API.set_config(args)
 	end
 	local ct = build.configTab
 	if customLines then
+		-- replace the text of the "Default" block (a new first block if there is none) and keep the other blocks
 		local configSet = ct.configSets[ct.activeConfigSetId]
-		configSet.customModsList = { { title = "Default", enabled = true, text = t_concat(customLines, "\n") } }
+		configSet.customModsList = configSet.customModsList or { }
+		local list = configSet.customModsList
+		local target
+		for _, block in ipairs(list) do
+			if block.title == "Default" then
+				target = block
+				break
+			end
+		end
+		if not target then
+			target = { title = "Default" }
+			t_insert(list, 1, target)
+		end
+		target.enabled, target.text = true, t_concat(customLines, "\n")
 		input.customMods = nil
 		if ct.UpdateCustomModsControls then
 			pcall(ct.UpdateCustomModsControls, ct)
@@ -2358,6 +2476,10 @@ function API.node_power(args)
 	calcFunc = function(override, fullDPS)
 		return rawCalc(override, fullDPS, nil, skipEHP)
 	end
+	-- other stats come from the EHP pass too (PhysicalDamageReduction, StunThreshold, FlaskEffect, ...)
+	if skipEHP and statOf(calcFunc({ }, useFullDPS)) == nil then
+		skipEHP = false
+	end
 	local lowerIsBetter = args.lower_is_better and true or false
 	local candidates = { }
 	local cache = { }
@@ -2516,10 +2638,22 @@ local function weaponSetState()
 	}
 end
 
+local WEAPON_SET_KEYS = { items = { set = true, slot = true, item_text = true, unique = true, keep_previous = true },
+	skill_groups = { group = true, sets = true } }
+
 function API.weapon_sets(args)
 	ensureBuild()
 	local itemsTab = build.itemsTab
 	local results = { }
+	for field, allowed in pairs(WEAPON_SET_KEYS) do
+		for i, spec in ipairs(args[field] or { }) do
+			for key in pairs(spec) do
+				if not allowed[key] then
+					fail("%s[%d]: unknown key '%s' (use %s)", field, i, tostring(key), keyList(allowed))
+				end
+			end
+		end
+	end
 	-- 1. items per set
 	for _, spec in ipairs(args.items or { }) do
 		local set = tonumber(spec.set)
@@ -3265,6 +3399,38 @@ function API.cyclone_dps(args)
 	}
 end
 
+-- ====================================================================== snapshot and restore
+-- Everything the mutating tools change, from PoB's own undo states. The spec and config states cover only the active
+-- tree spec and config set, which are the only ones the tools change.
+local function snapshotBuild()
+	local s = { spec = build.spec:CreateUndoState(), items = build.itemsTab:CreateUndoState(), skills = build.skillsTab:CreateUndoState(),
+		config = build.configTab:CreateUndoState(), level = build.characterLevel, auto = build.characterLevelAutoMode, active = { },
+		gemCounts = copyTable(GlobalGemAssignments) } -- PoB's "too many gem groups" warning; not recounted on every recalculation
+	for name, slot in pairs(build.itemsTab.slots) do
+		s.active[name] = slot.active
+	end
+	return s
+end
+
+-- the caller recalculates; keepTree skips the slow tree restore when the passives did not change
+local function restoreBuild(s, keepTree)
+	if not keepTree then
+		build.spec:RestoreUndoState(s.spec)
+	end
+	build.characterLevel, build.characterLevelAutoMode = s.level, s.auto
+	build.itemsTab:RestoreUndoState(s.items)
+	build.skillsTab:RestoreUndoState(s.skills)
+	build.configTab:RestoreUndoState(s.config) -- also rebuilds the config mods, which depend on the level
+	for name, slot in pairs(build.itemsTab.slots) do
+		slot.active = s.active[name]
+	end
+	build.itemsTab:UpdateSockets()
+	wipeTable(GlobalGemAssignments)
+	for name, count in pairs(s.gemCounts) do
+		GlobalGemAssignments[name] = count
+	end
+end
+
 -- ====================================================================== trials
 -- Calls fn(try) and restores the build afterwards. try(change, measure) applies a change with the normal tools,
 -- returns the result of measure() and undoes the change, also after an error. Say with treeChanged if the change touches passives:
@@ -3272,14 +3438,8 @@ end
 local function runTrials(fn)
 	recalc("trials")
 	local xml = build:SaveDB("code")
-	local gemCounts = copyTable(GlobalGemAssignments) -- PoB's "too many gem groups" warning; not recounted on every recalculation
-	local tabs = { build.itemsTab, build.skillsTab, build.configTab }
 	local function try(change, measure, treeChanged)
-		local states, specState = { }, build.spec:CreateUndoState()
-		for i, tab in ipairs(tabs) do
-			states[i] = tab:CreateUndoState()
-		end
-		local allocated = allocSnapshot()
+		local snap, allocated = snapshotBuild(), allocSnapshot()
 		local ok, res = pcall(function()
 			change()
 			return measure()
@@ -3290,21 +3450,12 @@ local function runTrials(fn)
 			sameTree = sameTree and allocated[id]
 			allocated[id] = nil
 		end
-		if treeChanged or not sameTree or next(allocated) then -- restoring the tree is slow
-			build.spec:RestoreUndoState(specState)
-		end
-		for i, tab in ipairs(tabs) do
-			tab:RestoreUndoState(states[i])
-		end
+		restoreBuild(snap, not (treeChanged or not sameTree or next(allocated)))
 		return ok, res
 	end
 	trialRunning = true
 	local ok, res = pcall(fn, try)
 	trialRunning = false
-	wipeTable(GlobalGemAssignments)
-	for name, count in pairs(gemCounts) do
-		GlobalGemAssignments[name] = count
-	end
 	recalc("trials restore")
 	-- the order of some XML lists depends on the order of changes, so compare the parts
 	local function parts(text)
@@ -3325,6 +3476,10 @@ local function runTrials(fn)
 end
 
 -- ====================================================================== dispatcher
+-- tools that change the build: an error puts it back as it was before the call
+local MUTATING = { set_character = true, alloc_nodes = true, dealloc_nodes = true, set_skills = true, equip_item = true,
+	set_config = true, weapon_sets = true }
+
 function __pob_dispatch(reqJson)
 	local req, _, derr = dkjson.decode(reqJson)
 	if not req then
@@ -3335,6 +3490,7 @@ function __pob_dispatch(reqJson)
 		return dkjson.encode({ ok = false, error = "unknown engine function: " .. tostring(req.fn) })
 	end
 	evalRunning = req.fn == "eval_lua"
+	local snap = MUTATING[req.fn] and main.mode == "BUILD" and build.spec and build.calcsTab and build.calcsTab.mainOutput and snapshotBuild() or nil
 	local ok, res = xpcall(function()
 		return fn(req.args or { })
 	end, function(e)
@@ -3350,6 +3506,15 @@ function __pob_dispatch(reqJson)
 		if ok then
 			ok, res = false, { msg = "PoB error: " .. prompt }
 		end
+	end
+	if not ok and snap then
+		local restored, err = pcall(function()
+			restoreBuild(snap)
+			recalc("restore")
+		end)
+		launch.promptMsg = nil
+		res = { msg = tostring(res.msg or res) .. (restored and "; the build was not changed"
+			or ("; restoring the build failed (" .. tostring(type(err) == "table" and err.msg or err) .. "): reload it with load_build")), trace = res.trace }
 	end
 	local resp
 	if ok then

@@ -11,24 +11,25 @@ local function skillMod(name, modType, value, flags, keywordFlags, ...)
 	return { name = name, type = modType, value = value, flags = flags or 0, keywordFlags = keywordFlags or 0, ... }
 end
 
+local function has(statSet, name)
+	for _, s in ipairs(statSet.stats or { }) do
+		if s == name then
+			return true
+		end
+	end
+	for _, s in ipairs(statSet.constantStats or { }) do
+		if s[1] == name then
+			return true
+		end
+	end
+	return false
+end
+
 -- ---------------------------------------------------------------- empty baseFlags of attack skills
 -- The 1.0 export leaves baseFlags empty. PoB falls back to the skill type for "hit" and "attack" only
 -- (CalcActiveSkill.createActiveSkill), so "increased Melee Damage" and "increased Area Damage" do nothing for these
 -- skills. Rebuild melee / area / projectile / duration from the skill types and the stats of each stat set.
 do
-	local function has(statSet, name)
-		for _, s in ipairs(statSet.stats or { }) do
-			if s == name then
-				return true
-			end
-		end
-		for _, s in ipairs(statSet.constantStats or { }) do
-			if s[1] == name then
-				return true
-			end
-		end
-		return false
-	end
 	local count = 0
 	for _, ge in pairs(data.skills) do
 		local types = ge.skillTypes
@@ -75,6 +76,45 @@ do
 		t_insert(report.added, "stat map " .. stat .. " -> both hands hit")
 	else
 		t_insert(report.skipped, stat .. " is native")
+	end
+end
+
+-- PoB's map of the dual-wield damage penalty also makes both weapons hit. In the game text both weapons hit only with one
+-- of the display stats below; without them (Haemorrhage Explosion, Perforate Drill) the stat is only "less damage".
+do
+	local stat = "active_skill_damage_+%_final_while_dual_wielding"
+	local function doubles(m)
+		return m.name == "SkillData" and type(m.value) == "table" and m.value.key == "doubleHitsWhenDualWielding"
+	end
+	local map = copyTable(data.skillStatMap[stat] or { })
+	for i = #map, 1, -1 do
+		if doubles(map[i]) then
+			table.remove(map, i)
+		end
+	end
+	local changed = { }
+	if data.skillStatMap[stat] and #map < #data.skillStatMap[stat] then
+		for _, ge in pairs(data.skills) do
+			for _, statSet in ipairs(ge.statSets or { }) do
+				if has(statSet, stat) and not rawget(statSet.statMap, stat) and not has(statSet, "display_skill_hits_with_both_weapons_when_dual_wielding")
+					and not has(statSet, "display_attack_X_hits_with_both_weapons_while_dual_wielding")
+					and not has(statSet, "display_hits_X_additional_times_while_dual_wielding") then
+					local own = copyTable(map)
+					for _, m in ipairs(own) do
+						m.source = ge.modSource
+					end
+					statSet.statMap[stat] = own
+					t_insert(changed, ge.name .. " " .. tostring(statSet.label))
+				end
+			end
+		end
+	end
+	if #changed > 0 then
+		table.sort(changed)
+		t_insert(report.changed, string.format("stat map %s: no double hits in %d stat sets that do not hit with both weapons (%s)",
+			stat, #changed, table.concat(changed, ", ")))
+	else
+		t_insert(report.skipped, stat .. ": PoB does not double the hits of a stat set without a both-weapons display stat")
 	end
 end
 

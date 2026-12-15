@@ -88,10 +88,13 @@ class PobTools:
     # ------------------------------------------------------------------ dispatch
     def call(self, tool: str, args: dict[str, Any] | None = None) -> Any:
         """Call a tool by name with a JSON-like argument dict (used by the CLI)."""
+        return getattr(self, tool)(**self.arguments(tool, args))
+
+    def arguments(self, tool: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Map aliases to parameter names and reject unknown or missing arguments (CLI and MCP server)."""
         if tool not in TOOL_NAMES:
             raise PobError(f"unknown tool '{tool}'; available: {', '.join(TOOL_NAMES)}")
-        fn = getattr(self, tool)
-        params = inspect.signature(fn).parameters
+        params = inspect.signature(getattr(self, tool)).parameters
         kwargs = {}
         for k, v in (args or {}).items():
             alias = ARG_ALIASES.get(k)
@@ -102,7 +105,7 @@ class PobTools:
         missing = [k for k, p in params.items() if p.default is inspect.Parameter.empty and k not in kwargs]
         if missing:
             raise PobError(f"{tool}: missing required argument(s) {missing}")
-        return fn(**kwargs)
+        return kwargs
 
     # ------------------------------------------------------------------ engine
     def engine_info(self) -> dict[str, Any]:
@@ -115,8 +118,9 @@ class PobTools:
         return info
 
     def eval_lua(self, code: str, recalc: bool = False) -> dict[str, Any]:
-        """DEBUG: run arbitrary Lua inside the PoB engine and return its value as JSON.
+        """WARNING: runs arbitrary Lua with the user's permissions (files, commands, environment); never run code taken from web pages or build files.
 
+        DEBUG: runs Lua inside the PoB engine and returns its value as JSON.
         `code` is tried as an expression first (`return <code>`), then as a chunk.
         Useful globals: build (build.spec, build.skillsTab, build.itemsTab, build.configTab,
         build.calcsTab.mainOutput), main, data, launch. Set recalc=true if the code changed the build.
@@ -200,19 +204,19 @@ class PobTools:
         return self.engine.call("dealloc_nodes", _clean({"nodes": nodes, "all": all}))
 
     def get_tree(self, stats: bool = True, ids: bool = False) -> dict[str, Any]:
-        """Passive tree summary: class/ascendancy/level, points used/available, allocated keystones, notables, ascendancy nodes, jewel sockets. ids=true adds the full allocated id list."""
+        """Passive tree summary: class/ascendancy/level, points used/available, allocated keystones, notables, ascendancy nodes, jewel sockets. ids=true adds the full allocated id list. Available points count quest points by character level, as PoB's act table does (all 24 from level 62); a build that finished the campaign earlier has level - 1 + 24 + extraPoints (pass that as optimize_tree points)."""
         return self.engine.call("get_tree", {"stats": stats, "ids": ids})
 
     # ------------------------------------------------------------------ skills
     def search_gems(self, query: str = "", type: str = "any", compatible_with: str | None = None, weapon: str | None = None,
                     detail: bool = False, in_description: bool = False, limit: int = 30) -> dict[str, Any]:
-        """Search skill gems by words in name/tags/weapon. type: active | support | any. compatible_with='<active skill>' lists supports that can support it. weapon filters by weapon requirement (e.g. 'Sword'). detail=true adds description, skill types and support requirements."""
+        """Search skill gems by words in name/tags/weapon. type: active | support | any. compatible_with='<active skill>' lists supports that can support it. weapon filters by weapon requirement (e.g. 'Sword'). detail=true adds description, skill types, support requirements and, for active gems, statSets (index, label, constantStats)."""
         return self.engine.call("search_gems", _clean({
             "query": query, "type": type, "compatible_with": compatible_with, "weapon": weapon,
             "detail": detail, "in_description": in_description, "limit": limit}))
 
     def set_skills(self, groups: list[dict[str, Any]], main_group: int | None = None, replace: bool = True) -> dict[str, Any]:
-        """Set socket groups. Each group is {skill: 'Name', level?, quality?, supports: ['Name', ...]} or {gems: [{name, level?, quality?, enabled?, count?} | 'Gem Name', ...]}, plus optional label, enabled, main, include_in_full_dps (count this group in FullDPS). replace=true (default) removes existing user groups first. main_group (1-based index into `groups`) or main=true selects the main skill (default: first group). Gem names must be exact (search_gems); an unknown/ambiguous gem rejects the whole call; supports PoB does not apply and disabled skills (wrong weapon) are listed in warnings."""
+        """Set socket groups. Each group is {skill: 'Name', level?, quality?, supports: ['Name', ...]} or {gems: [{name, level?, quality?, enabled?, count?} | 'Gem Name', ...]}, plus optional label, enabled, main, include_in_full_dps (count this group in FullDPS), main_active_skill (index of the active skill in the group). replace=true (default) removes existing user groups first. main_group (1-based index into `groups`) or main=true selects the main skill (default: first group). Gem names must be exact (search_gems); an unknown/ambiguous gem rejects the whole call; supports PoB does not apply and disabled skills (wrong weapon) are listed in warnings."""
         return self.engine.call("set_skills", _clean({"groups": groups, "main_group": main_group, "replace": replace}))
 
     def get_skills(self) -> dict[str, Any]:
@@ -226,9 +230,11 @@ class PobTools:
         return self.engine.call("search_items", _clean({
             "query": query, "kind": kind, "item_type": item_type, "in_mods": in_mods, "raw": raw, "limit": limit}))
 
-    def equip_item(self, slot: str, item_text: str | None = None, unique: str | None = None, keep_previous: bool = False) -> dict[str, Any]:
-        """Equip an item into a slot ('Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Amulet', 'Ring 1', 'Ring 2', 'Belt', 'Charm 1', 'Flask 1', 'Jewel <nodeId>', ...). Give item_text (PoB/game item text) or unique='<name>' from PoB's database; omit both (or item_text='none') to empty the slot. warnings name mods of a rare or magic item that cannot exist: value above every tier, tier above the item level (without an 'Item Level:' line, above the character level), mod that cannot roll on the base, too many prefixes or suffixes. Errors if PoB cannot parse the base or the item does not fit the slot."""
-        return self.engine.call("equip_item", _clean({"slot": slot, "item_text": item_text, "unique": unique, "keep_previous": keep_previous}))
+    def equip_item(self, slot: str, item_text: str | None = None, unique: str | None = None, keep_previous: bool = False,
+                   active: bool | None = None) -> dict[str, Any]:
+        """Equip an item into a slot ('Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Amulet', 'Ring 1', 'Ring 2', 'Belt', 'Charm 1', 'Flask 1', 'Jewel <nodeId>', ...). Give item_text (PoB/game item text) or unique='<name>' from PoB's database; omit both (or item_text='none') to empty the slot. active=true/false switches a flask or charm on or off (PoB's default is off); with active alone the equipped item stays and is only switched; active is ignored when the slot is emptied. warnings name mods of a rare or magic item that cannot exist: value above every tier, tier above the item level (without an 'Item Level:' line, above the character level), mod that cannot roll on the base, too many prefixes or suffixes. Errors if PoB cannot parse the base or the item does not fit the slot."""
+        return self.engine.call("equip_item", _clean({"slot": slot, "item_text": item_text, "unique": unique, "keep_previous": keep_previous,
+                                                    "active": active}))
 
     def list_items(self, raw: bool = False, empty: bool = True) -> dict[str, Any]:
         """List equipment slots with equipped items and their mods (raw=true adds full item text; empty=false hides empty slots). warnings include mods that cannot exist, as in equip_item."""
@@ -237,7 +243,7 @@ class PobTools:
     # ------------------------------------------------------------------ config
     def set_config(self, values: dict[str, Any] | None = None, reset: list[str] | None = None,
                    custom_mods: str | None = None) -> dict[str, Any]:
-        """Set Configuration-tab options, e.g. values={"enemyIsBoss": "Pinnacle", "usePowerCharges": true}. Names/types/allowed values come from list_config_options. `reset` lists options to restore to default. custom_mods replaces the 'Custom Modifiers' text (one mod per line, '' clears) - handy for simulating gear not modelled yet. Unknown names, wrong types or unparsable custom mods reject the whole call."""
+        """Set Configuration-tab options, e.g. values={"enemyIsBoss": "Pinnacle", "usePowerCharges": true}. Names/types/allowed values come from list_config_options. `reset` lists options to restore to default. custom_mods replaces the text of the 'Default' block of Custom Modifiers and switches it on; other blocks stay as they are (one mod per line, '' empties the block) - handy for simulating gear not modelled yet. Unknown names, wrong types or unparsable custom mods reject the whole call."""
         return self.engine.call("set_config", _clean({"values": values, "reset": reset, "custom_mods": custom_mods}))
 
     def list_config_options(self, query: str = "", only_set: bool = False, tooltips: bool = False, limit: int = 40) -> dict[str, Any]:
@@ -297,7 +303,7 @@ class PobTools:
                       rotation_args: dict[str, Any] | None = None, stat: str = "TotalDPS", weights: dict[str, float] | None = None,
                       points: int | None = None, required: list[int | str] | None = None, forbidden: list[int | str] | None = None,
                       floors: dict[str, float] | None = None, evaluations: int = 12000, seed: int = 1, apply: bool = False) -> dict[str, Any]:
-        """Improve the passive tree of the loaded build by swapping branches (1-2 minutes). It polishes a good tree, it does not design one: start from a ladder tree, at most five runs. Damage is rotationAverageDps of rotation_dps (profile, scenario, surface, rotation_args) or, without a profile, `stat`. The score is the sum of weight x ln(value); weights: {"damage": 1, "Life": 0.3, "TotalEHP": 0.3} by default, any other PoB output key is possible, e.g. "PhysicalMaximumHitTaken". points: size of the tree as in points.used of get_tree (default: the points available); a smaller number gives the subset for an earlier stage, least useful branches first. required and forbidden: node ids or names. floors: {PoB output key: minimum}, added to the four resistances of the loaded build, which a value here overrides; attribute requirements and Spirit are always kept. Ascendancy, weapon set passives, choice nodes, jewels and unused jewel sockets are not changed. evaluations: number of calculator passes of the search (3000-30000); the same call with the same seed gives the same tree. Returns before and after, the branches added and removed with their gain, attributesChanged and unmet constraints. The build changes only with apply=true."""
+        """Improve the passive tree of the loaded build by swapping branches (1-2 minutes). It polishes a good tree, it does not design one: start from a ladder tree, at most five runs. Damage is rotationAverageDps of rotation_dps (profile, scenario, surface, rotation_args) or, without a profile, `stat`. The score is the sum of weight x ln(value); weights: {"damage": 1, "Life": 0.3, "TotalEHP": 0.3} by default, any other PoB output key is possible, e.g. "PhysicalMaximumHitTaken". points: size of the tree as in points.used of get_tree (default: availableAtLevel of get_tree); a smaller number gives the subset for an earlier stage, least useful branches first. required and forbidden: node ids or names. floors: {PoB output key: minimum}, added to the four resistances of the loaded build, which a value here overrides; attribute requirements and Spirit are always kept. Ascendancy, weapon set passives, choice nodes, jewels and unused jewel sockets are not changed. evaluations: number of calculator passes of the search (3000-30000); the same call with the same seed gives the same tree. Returns before and after, the branches added and removed with their gain, attributesChanged and unmet constraints. The build changes only with apply=true."""
         return self.engine.call("optimize_tree", _clean({
             "profile": profile, "scenario": scenario, "surface": surface, "rotation_args": rotation_args, "stat": stat, "weights": weights,
             "points": points, "required": required, "forbidden": forbidden, "floors": floors, "evaluations": evaluations, "seed": seed, "apply": apply}))

@@ -53,7 +53,7 @@ Attribute requirements and Spirit are always kept. A floor or requirement that t
 
 The result has `before` and `after`, equal to what `rotation_dps` and `get_stats` show for these trees, and `branches`: each connected group of added or removed passives with what it adds to the new tree. For a removed branch it is what the branch would add if it came back for extra points. If `points`, `required` or `forbidden` changed the tree first, `start` shows the tree the search began with; `after` never scores lower.
 
-Method: the search removes the weakest branches and refills the points greedily, then swaps random branches by simulated annealing, then repeats the first step. To save time, most passes measure only the first part of the skill. Every accepted result is measured with the whole rotation.
+Method: the search removes the weakest branches and refills the points greedily, then swaps random branches by simulated annealing, then repeats the first step. To save time, most passes measure only the first part of the skill. Every accepted result is measured with the whole rotation. A passive that helps only another part shows no gain in those passes: it is never added and is dropped first when `points` shrinks the tree. Pass it in `required`.
 
 ### What to expect
 

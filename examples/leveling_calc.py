@@ -3,7 +3,7 @@
     uv run python examples/leveling_calc.py [--json out.json]
 
 Assumptions (not data):
-  * passive points = PoB "availableAtLevel" (level - 1 + 24 campaign quest points as PoB counts them);
+  * passive points = PoB "availableAtLevel" (level - 1 + the quest points of PoB's act table at this level);
   * tree: the notables of examples/cyclone_l90.json, in the order of TREE, while points last (a notable that does not fit is rolled back
     with its path), then the remaining points greedily by PoB node power (most TotalDPS per point);
   * weapon = a magic two-hand sword: best base with level requirement <= level, best "% increased Physical

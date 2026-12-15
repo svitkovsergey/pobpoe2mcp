@@ -22,7 +22,7 @@ jobs:
         run: |
           echo "::error::Releases are made from main only, not from $GITHUB_REF_NAME"
           exit 1
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
@@ -30,4 +30,5 @@ jobs:
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: uvx --from python-semantic-release==10.7.0 semantic-release ${{ inputs.dry_run && '--noop' || '' }} version
+        # --exclude-newer freezes the dependencies of semantic-release; move the date together with its version
+        run: uvx --exclude-newer 2026-12-15T17:27:56Z --from python-semantic-release==10.7.0 semantic-release ${{ inputs.dry_run && '--noop' || '' }} version
