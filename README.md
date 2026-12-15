@@ -94,7 +94,7 @@ uvx --from git+https://github.com/svitkovsergey/pobpoe2mcp pob-cli setup
 
 ## Path of Building version
 
-The default is release **v0.26.0** (PoE2 1.0.0 Hotfix 9), the only one this project is tested with. Its checksums are pinned. `POB_VERSION` selects another final release; its checksum comes from GitHub.
+The default is release **v0.26.0** (PoE2 1.0.0), the only one this project is tested with. Its checksums are pinned. `POB_VERSION` selects another final release; its checksum comes from GitHub.
 
 `pob-cli setup` also takes `--version X.Y.Z`, and `--archive FILE.zip` for an archive of that version you already have. This only prepares the release; set `POB_VERSION` to use it.
 
