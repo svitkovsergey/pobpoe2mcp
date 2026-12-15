@@ -53,7 +53,7 @@ This is the server's `cyclone` profile. The main number comes from one call on t
 
 By hand for the waves: 170,308 per hit × 2.161 per second × 0.9428 (War Banner up 75% of the time) × 0.9286 × 0.9726 (Burgeon and Momentum ramp-up) ≈ 313,262; × 6 s ÷ 7.586 s = 247,769.
 
-With Rage and Attrition built up, without the ramp-up and the extra 0.59 s, the same build deals 815,185 (`boss`): the number for long fights.
+With Rage 30 and 20 s of Attrition the same build deals 686,062 (`boss`): the number for long fights.
 
 **Profiles**
 
@@ -64,7 +64,7 @@ With Rage and Attrition built up, without the ramp-up and the extra 0.59 s, the 
 | War Banner | Up 75% of the time | Same | Up | None |
 | Rage | 24.4: from 0 to 30 at 4 per second | 30 | Maximum | 0 |
 | Attrition (time the enemy has been in your Presence) | 10 s | 20 s | 0 s | 0 s |
-| Burgeon and Momentum | With ramp-up | Full | Full | Full |
+| Burgeon and Momentum | With ramp-up | Same | Same | Same |
 | Shocked Ground and Shock | 100% with Berek's Grip | Same | Same | None |
 | Killed recently | No | No | Yes | No |
 | Hits per disk | 2 | 2 | 3 | 2 |
@@ -136,16 +136,16 @@ The audit removed 40% of the first result. That is why it is part of the workflo
 
 | Build | Boss average | Long fight | Clear average | Pessimistic boss average | Life | EHP | Max physical hit | F/C/L/Chaos | Speed | Sword DPS / Cyclone level |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `stage_60` | 90,810 | 113,880 | 132,449 | 73,017 | 2,530 | 9,261 | 2,805 | 75/75/75/26 | 119% | 473 / 18 |
-| `stage_75` | 303,625 | 399,071 | 422,583 | 167,086 | 3,028 | 19,056 | 3,800 | 75/75/75/49 | 124% | 592 / 24 |
-| `stage_80` | 396,935 | 521,462 | 555,732 | 219,871 | 3,322 | 16,065 | 4,331 | 75/75/75/59 | 124% | 629 / 25 |
-| `stage_90` | 552,535 | 722,721 | 765,463 | 310,630 | 3,710 | 18,885 | 4,813 | 75/75/75/61 | 131% | 661 / 27 |
-| `final_95_starter` | 251,898 | 331,534 | 350,665 | 187,511 | 3,229 | 12,638 | 4,155 | 75/75/75/28 | 122% | 506 / 24 |
-| **`final_95`** | **623,726** | 815,185 | 859,322 | 354,501 | 3,782 | 19,252 | 4,889 | 75/75/75/61 | 131% | 661 / 27 |
-| `final_95_ceiling` | 1,133,125 | 1,476,752 | 1,552,484 | 649,240 | 3,925 | 21,247 | 5,073 | 75/75/75/67 | 131% | 1,095 / 30 |
-| `final_95_uniques` | 780,937 | 1,019,920 | 1,074,177 | 452,572 | 3,507 | 16,166 | 4,520 | 75/75/75/48 | 131% | 661 / 27 |
+| `stage_60` | 90,810 | – | – | – | 2,530 | 9,261 | 2,805 | 75/75/75/26 | 119% | 473 / 18 |
+| `stage_75` | 303,625 | – | – | – | 3,028 | 19,056 | 3,800 | 75/75/75/49 | 124% | 592 / 24 |
+| `stage_80` | 396,935 | – | – | – | 3,322 | 16,065 | 4,331 | 75/75/75/59 | 124% | 629 / 25 |
+| `stage_90` | 552,535 | – | – | – | 3,710 | 18,885 | 4,813 | 75/75/75/61 | 131% | 661 / 27 |
+| `final_95_starter` | 251,898 | – | – | – | 3,229 | 12,638 | 4,155 | 75/75/75/28 | 122% | 506 / 24 |
+| **`final_95`** | **623,726** | 686,062 | 722,661 | 307,413 | 3,782 | 19,252 | 4,889 | 75/75/75/61 | 131% | 661 / 27 |
+| `final_95_ceiling` | 1,133,125 | – | – | – | 3,925 | 21,247 | 5,073 | 75/75/75/67 | 131% | 1,095 / 30 |
+| `final_95_uniques` | 780,937 | – | – | – | 3,507 | 16,166 | 4,520 | 75/75/75/48 | 131% | 661 / 27 |
 
-Sword DPS is without runes. `stage_60` is the state right after the campaign: rares and Blood Price. Its first upgrade is Berek's Grip, or Wake of Destruction before it. The jump from 60 to 75 is mostly that ring and the better sword. EHP falls from 75 to 80 because the enemy changes from Boss to Pinnacle. The maximum hit of `final_95` is 2% short of the target of 5,000.
+Sword DPS is without runes. Long fight, clear and pessimistic averages are shown for `final_95`, the only build shipped with this example. `stage_60` is the state right after the campaign: rares and Blood Price. Its first upgrade is Berek's Grip, or Wake of Destruction before it. The jump from 60 to 75 is mostly that ring and the better sword. EHP falls from 75 to 80 because the enemy changes from Boss to Pinnacle. The maximum hit of `final_95` is 2% short of the target of 5,000.
 
 **Is the sword available?** Compare its physical DPS with the swords of the ladder: of 30 characters at level 88 and above, 1 has 661 or more and 9 have about 503 or more. By the [availability rule](calculation.md#gear-sets), the main build would take a sword of about 503, and `final_95` would be a variant next to it. That build was not measured here. Without the Shocked Ground and Shock of Berek's Grip the boss average falls to about 477,000.
 
@@ -213,4 +213,4 @@ In the PoB app the files open with the same gear, tree, Life, EHP and resistance
 
 Every file was loaded in a new `pob-cli` process, and all numbers matched the tables. `export_code` then gave one `.pob.txt` per stage and gear set.
 
-The code of `final_95` is in [../assets/cyclone-final_95.pob.txt](../assets/cyclone-final_95.pob.txt). In PoB: Import/Export Build, paste, import. To check the engine, load it with `load_build(pob_code=…)`, and call `rotation_dps` as in section 3. The averages are 623,726 for `boss_opening`, 815,185 for `boss` and 859,322 for `clear`, all with `surface` `shocked`, and 354,501 for `pessimistic_boss` without it. A newer PoB or data patch can change these numbers.
+The code of `final_95` is in [../assets/cyclone-final_95.pob.txt](../assets/cyclone-final_95.pob.txt). In PoB: Import/Export Build, paste, import. To check the engine, load it with `load_build(pob_code=…)`, and call `rotation_dps` as in section 3. The averages are 623,726 for `boss_opening`, 686,062 for `boss` and 722,661 for `clear`, all with `surface` `shocked`, and 307,413 for `pessimistic_boss` without it. A newer PoB or data patch can change these numbers.

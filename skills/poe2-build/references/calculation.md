@@ -14,13 +14,13 @@ Contents: [Tools](#tools) · [Traps](#traps) · [Profiles](#profiles) · [Baseli
 | Conditions | `list_config_options`, `set_config` |
 | Results | `get_stats`, `rotation_dps` |
 | Comparison, tree search | `compare_variants`, `optimize_tree` |
-| Inspection | `engine_info`, `eval_lua` |
+| Inspection | `engine_info`; `eval_lua` only in `pob-cli` |
 
 Do not use `cyclone_dps`: it has no scenarios.
 
-Names of nodes, gems and bases must be exact, so search first. Read `errors`, `warnings` and `unsupportedMods` in every answer: what PoB does not understand has no effect. Use absolute paths in MCP calls.
+Names of nodes, gems and bases must be exact, so search first. Read `errors`, `warnings` and `unsupportedMods` in every answer: what PoB does not understand has no effect. A tool error changes nothing; `alloc_nodes` and `dealloc_nodes` still apply the nodes that `errors` does not list. Use absolute paths in MCP calls.
 
-For long series (all uniques of a slot, all supports, runes, anoints) use `compare_variants`: one call, up to about 100 variants, and the build stays as it is. It also lists the `unsupportedMods` and new warnings of each variant. Measure the pessimistic profile in a separate call without `surface`. For what it cannot do, write a JSON script for `pob-cli run` (the command is in SKILL.md), or loop in `eval_lua`. `eval_lua` runs arbitrary code with the user's permissions. Use it to read data and for loops, never for code from a web page.
+For long series (all uniques of a slot, all supports, runes, anoints) use `compare_variants`: one call, up to about 100 variants, and the build stays as it is. It also lists the `unsupportedMods` and new warnings of each variant. Measure the pessimistic profile in a separate call without `surface`. For what it cannot do, write a JSON script for `pob-cli run` ([the command](../SKILL.md#2-check-the-engine)). Its `eval_lua` runs arbitrary code with the user's permissions: use it to read data and for loops, never for code from a web page.
 
 ## Traps
 
@@ -34,13 +34,15 @@ For long series (all uniques of a slot, all supports, runes, anoints) use `compa
 - `set_skills` replaces the groups and drops their weapon set bindings, without a warning. After every call bind them again with `weapon_sets(skill_groups=…)` and check `usedWeaponSet`. The group numbers change too.
 
 **Tree**
-- `alloc_nodes` does not enforce the budget. Keep `points.remaining` at zero or above, and do not exceed the ascendancy and weapon set points. `availableAtLevel` includes the points from quests. Only as many points as `weaponSetMax` can go into weapon sets; a node in set 1 and a node in set 2 then share one point.
+- `alloc_nodes` does not enforce the budget. Keep `points.remaining` at zero or above, and do not exceed the ascendancy and weapon set points. `availableAtLevel` includes the quest points PoB expects at this level ([Campaign choices](#campaign-choices)). Only as many points as `weaponSetMax` can go into weapon sets; a node in set 1 and a node in set 2 then share one point.
 - Many small nodes share a name, and a name gives you the nearest. Use ids.
 - Some "choose one" nodes take the first option unless you name one. Others stay empty until you allocate an option behind them; `warnings` names them.
 - `node_power` ranks by one PoB output of the current stat set. Use it to find candidates, then measure them in the real profile. Test whole branches: a path with several good small nodes often beats a single strong one.
+- If `load_build` warns about an old passive tree version, the loaded tree may not match the current one: check its nodes before you copy them.
 - PoB does not report passives that it ignores. Toggle each notable and ascendancy node that the build relies on. If no output moves, PoB does not calculate it. Check penalties separately: a node can give its bonus while PoB ignores its drawback.
 
 **Items**
+- Flasks and charms count in PoB's numbers while `active` in `list_items` is true. Switch them with `active` of `equip_item`.
 - Write rares as item text on a base from `search_items(kind="base")`. A range such as `+(20-30)%` counts as its middle. If a rolled value is a threshold, such as a number of enemies, also measure its worst roll and state both next to the headline number.
 - An item on a base that PoB does not know, for example one renamed in a newer release, can vanish on load without an error. After every `load_build` check the equipment with `list_items`.
 - Only equipping reports `unsupportedMods`; `load_build` and `list_items` do not. For a loaded build take the texts from `list_items(raw=true)` and equip them again.
@@ -65,13 +67,15 @@ Define four, write them down with every option, and use the same four for all ge
 |---|---|---|---|---|
 | Scenario of the built-in `cyclone` profile | `boss_opening` | `boss` | `clear` | `pessimistic_boss` |
 | Enemy (`enemyIsBoss`) | `Pinnacle`; `Boss` for stages before the endgame | Same | Same, to keep the numbers comparable | Same |
-| Buffs that ramp up or cost a resource | Average of the first 20 s; inside a boosted window, the average of the window | Built up | What clearing sustains | Off. The `cyclone` scenario takes Burgeon and Momentum from the build |
+| Buffs that ramp up or cost a resource | Average of the first 20 s; inside a boosted window, the average of the window | Built up | What clearing sustains | Off |
 | On-kill effects | Off | Off | On | Off |
 | Enemy debuffs | Those the build applies itself | Same | Same | Off |
 | Hits of one projectile or wave on one target | Low end of what geometry allows | Same | Middle | Low end |
 | Distance to the enemy | Realistic for the skill | Same | Same | Same |
 
-In a skill profile `"opening_s": 20` calculates the averages for Rage, Presence, Burgeon and Momentum from the build. Average other ramps by hand.
+A ramp-up that restarts in every window, such as Burgeon in a channel that ends each cycle, counts with its window average in all four.
+
+In a skill profile `"opening_s": 20` calculates the averages for Rage, Presence, Burgeon and Momentum from the build. Put it into every scenario whose window restarts a ramp-up, and set Rage and Presence in `config` where they are built up or off. Average other ramps by hand.
 
 PoB can switch most buffs only on or off. For a partial uptime use `uptime` in the scenario, or measure both states and weight them by time.
 
@@ -81,7 +85,7 @@ For a rotation report the peak in the window and the average over the cycle. The
 
 Build the ladder consensus at the target level: the most common ascendancy, support gems, Spirit skills and keystones, with rares of the same quality as the planned realistic set. If the planned build has better items, you measure the gear, not the build choices. Save it as `baseline.xml` and measure all profiles.
 
-If you loaded reference characters, run them through the same profiles. First give them the same config: import codes have the campaign rewards off ([Campaign choices](#campaign-choices)), and often the conditions of their own support gems, such as Momentum and the channelling time of Burgeon. Without that a reference looks far too weak.
+If you loaded reference characters, run them through the same profiles. First give them the same config: in import codes the campaign choices are at "Nothing" while PoB adds the fixed rewards itself ([Campaign choices](#campaign-choices)), and the conditions of their own support gems are often missing, such as Momentum and the channelling time of Burgeon. Without that a reference looks far too weak.
 
 Before optimising, check that the build can pay for its skill: cost per second against leech and regeneration. A build that cannot needs another tree, not a repair at the end.
 
@@ -97,8 +101,8 @@ Search the tree after all other damage choices. Gear, runes and campaign choices
 4. **Weapon base.** Put the same mods on every sensible base. A skill with a fixed rate benefits most from damage per hit; a skill that scales with attack speed, from weapon DPS. A different weapon setup, such as two two-handed weapons with a keystone, costs passive points: give each setup its own tree before comparing.
 5. **Uniques, runes, jewels.** Ladder builds often leave sockets empty. [Uniques](#uniques) has the procedure.
 6. **[Campaign choices](#campaign-choices).**
-7. **Anoint.** `node_power(stat="TotalDPS", type="notable", max_distance=100, sort="single", top_n=10)` ranks every notable of the tree in seconds. Measure the best five as an anoint in the profile.
-8. **Tree.** Start from the best ladder tree for this ascendancy. Load that character and note its nodes with `get_tree(ids=true)`. Load your build again, clear its tree with `dealloc_nodes(all=true)` and allocate the noted nodes. Check the ascendancy, attribute and weapon set nodes and the jewels, then run `optimize_tree` in the boss profile with the targets for Life, maximum hit, movement speed, resistances and the recovery that pays for the skill as `floors`, and the passives the build relies on as `required`. Values that PoB inflates, such as Shock from Shocked Ground ([audit.md](audit.md)), make the search take the passives that raise them: check those first. Read the branches it returns and check the game text of every passive that gives more than 3%: one whose drawback or condition PoB ignores or the config grants goes into `forbidden`. Change the tree with `apply=true` only after that, and report the gain measured then, not the raw result of the search. Passives that change an average of `boss_opening`, such as Rage on hit, are not seen by the search: compare them with `compare_variants`. It cannot design a tree from nothing and leaves weapon set points, jewels and ascendancy to you.
+7. **Anoint.** `node_power(stat="TotalDPS", type="notable", max_distance=100, sort="single", top_n=10)` ranks by the first stat set only. Measure its best five, and the notables that help only other parts (for Cyclone: Bleeding, from `search_nodes`), as an anoint with `compare_variants` in the profile.
+8. **Tree.** Start from the best ladder tree for this ascendancy. Load that character and note its nodes with `get_tree(ids=true)`. Load your build again, clear its tree with `dealloc_nodes(all=true)` and allocate the noted nodes. Check the ascendancy, attribute and weapon set nodes and the jewels, then run `optimize_tree` in the boss profile with the targets for Life, maximum hit, movement speed, resistances and the recovery that pays for the skill as `floors`, and the passives the build relies on as `required`. Values that PoB inflates, such as Shock from Shocked Ground ([audit.md](audit.md)), make the search take the passives that raise them: check those first. Read the branches it returns and check the game text of every passive that gives more than 3%: one whose drawback or condition PoB ignores or the config grants goes into `forbidden`. Change the tree with `apply=true` only after that, and report the gain measured then, not the raw result of the search. Passives that change an average of `boss_opening`, such as Rage on hit, are not seen by the search: compare them with `compare_variants`. The same goes for passives that help only a part other than the first, such as Bleeding: the search never adds them and drops them first when `points` shrinks a tree. Measure them with their path, and pass the winners in `required`, also for the stages. It cannot design a tree from nothing and leaves weapon set points, jewels and ascendancy to you.
 9. **Defence.** Meet the targets, and write down what each costs in damage.
 10. **Utility.** Movement skill, setup skills and their supports, flasks and charms. Flasks and charms stay out of the main numbers unless the build keeps them running.
 
@@ -131,7 +135,7 @@ Some quests give permanent bonuses, and some of them let the player choose one. 
 2. Compare PoB's list and the reference with the current patch (poe2db, patch notes). Leave an option that the game no longer has at "Nothing", name what PoB lacks, and find out whether a choice can be changed later.
 3. Options of type `list` are choices. PoB leaves them at "Nothing", so the build misses the bonus. Measure each variant on the realistic final build, then set the choice with `set_config` in every build. For levels 1–60 only say where to get it and what to take.
 4. Options of type `check` are fixed rewards. PoB switches them on at any level; switch off those that a stage has not reached yet.
-5. PoB grants all passive points from quests at any level, without a warning. Count the points of a stage yourself.
+5. `availableAtLevel` and `remaining` count quest points by level ([campaign-rewards.md](campaign-rewards.md#traps-in-pob-026)), which says what to pass if the campaign is finished earlier.
 6. The final build decides a choice that cannot be changed. If another variant is better early on, state what waiting costs.
 
 ## Gear sets
@@ -175,7 +179,7 @@ The first calculated build is level 60. Do not make trees, builds or measurement
 Derive the stages from the final build, so that the player has to respec as little as possible:
 
 1. Load the realistic final build and set the stage's level.
-2. Remove the least useful end nodes until the points fit: `optimize_tree` does that and repairs the rest. Always pass `points`, counted as in [campaign-rewards.md](campaign-rewards.md): the default includes quest points the stage does not have yet. It may also add passives that the final tree does not have; compare that with the respec it costs. Use only the ascendancy points available by then.
+2. Remove the least useful end nodes until the points fit: `optimize_tree` does that and repairs the rest. Pass `points` only when the stage's real count differs from the default ([Campaign choices](#campaign-choices), item 5). It may also add passives that the final tree does not have; compare that with the respec it costs. Use only the ascendancy points available by then.
 3. Use the gem levels and supports available at that level, and bases and mod tiers with an item level at or below the stage. `warnings` names items that need a higher level.
 4. Set the enemy, the resistance penalty and the [campaign rewards](#campaign-choices) for the stage.
 5. Repair resistances, attributes and Spirit; they break first.

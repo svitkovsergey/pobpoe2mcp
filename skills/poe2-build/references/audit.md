@@ -78,5 +78,5 @@ Fix confirmed findings once and measure again. Write the result into `measuremen
    ]
    ```
 
-   Replace the `profile` object with the full contents of `profile.json`. For a skill without a profile use `set_config` and `get_stats` instead of `rotation_dps`. Cover all builds and profiles. Run it from the build folder with the command in SKILL.md, and compare each number with the tables. Keep the script with the build, so that the calculation can be repeated after the next patch.
+   Replace the `profile` object with the full contents of `profile.json`. Cover all builds and profiles. Run it from the build folder with the command in SKILL.md, and compare each number with the tables. Keep the script with the build, so that the calculation can be repeated after the next patch.
 3. **Tables.** Fill the tables of the delivered builds from the verification output, not from notes made along the way.
