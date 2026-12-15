@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v0.3.0 (2026-12-15)
+
+### Bug Fixes
+
+- **skill**: Profile for every skill, combos, narrow requests, PoB switch
+  ([`907afb3`](https://github.com/svitkovsergey/pobpoe2mcp/commit/907afb332784d37e95f6df09db0b2b6491fdf70b))
+
+### Features
+
+- **server**: Roll back failed calls, fix inflated Cyclone long fights
+  ([`099ce0f`](https://github.com/svitkovsergey/pobpoe2mcp/commit/099ce0fdd384ff61c8ac2f759b4a3acac00ad5ea))
+
+
 ## v0.2.0 (2026-12-15)
 
 ### Features
