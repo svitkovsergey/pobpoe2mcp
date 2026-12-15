@@ -95,7 +95,7 @@ Log every test in `measurements.md`: what changed, boss average before and after
 
 Search the tree after all other damage choices. Gear, runes and campaign choices change what the passives are worth, so a belt found late means another tree search.
 
-1. **Ascendancy.** Build every plausible candidate with its own best nodes, and compare. If PoB misses an effect, add an estimate and show both values. If candidates are within a few per cent, decide by defence, ease of play and popularity on the ladder.
+1. **Ascendancy.** Build every plausible candidate with its own best nodes, and compare. After a switch, check the allocated IDs and jewels against that ascendancy. If a node survives the switch but a fresh allocation rejects it, check the tree's alternate versions and reload an independent build before claiming a tie. If PoB misses an effect, add an estimate and show both values. If candidates are within a few per cent, decide by defence, ease of play and popularity on the ladder.
 2. **Support gems.** Get all candidates with `search_gems(compatible_with=…, type="support", limit=500)`, and test the [short list](#limits) in the weakest slot with one `compare_variants` call. Reject what needs a resource that the build does not produce.
 3. **Spirit.** Compare damage per Spirit. Look for auras and banners that exclude each other.
 4. **Weapon base.** Put the same mods on every sensible base. A skill with a fixed rate benefits most from damage per hit; a skill that scales with attack speed, from weapon DPS. A different weapon setup, such as two two-handed weapons with a keystone, costs passive points: give each setup its own tree before comparing.
@@ -174,7 +174,7 @@ If a unique wins by the user's priorities, keeps the defensive targets and is [a
 
 ## Stages
 
-The first calculated build is level 60. Do not make trees, builds or measurements for lower levels; levels 1–60 are a text plan ([output.md](output.md#levels-1-to-60)).
+The first full build is normally level 60, or the user's final level if lower. Use [campaign checkpoints](progression.md) for the path to it. These are small tests of playability and need no separate import codes unless requested.
 
 Derive the stages from the final build, so that the player has to respec as little as possible:
 
@@ -185,5 +185,7 @@ Derive the stages from the final build, so that the player has to respec as litt
 5. Repair resistances, attributes and Spirit; they break first.
 6. Replace what is not available yet, and explain the substitute.
 7. Measure all profiles, save, export.
+
+If clear and boss use different links, save both configurations or give the exact swap. Measure each with its own links and identify which one supplied each headline. A support swap on the same gear and tree can share the stage layout. Check both profiles after every affected change.
 
 Damage should rise from stage to stage, and defence should not fall without a reason. Explain a large jump: it usually comes from one item. Check a dip: it comes from a mistake or from a stronger enemy in the profile.

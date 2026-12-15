@@ -43,10 +43,10 @@ For everything else take the default, state it in one line, and go on. Ask only 
 | Budget | Three gear sets: starter, realistic, ceiling. Realistic is the main one |
 | Priorities | Damage, then speed, then survivability, with minimum defences that must not be traded for damage |
 | Final level | 95, or the level the user names. Drop the stages above it and use that level in file names (`final_90`) |
-| Stages | Levels 60, 75, 80, 90 and the final level. Levels 1–60 are one starting stage, as a short text plan without calculations |
+| Stages | Full builds at 60, 75, 80, 90 and the final level, each once. Check the [campaign route](references/progression.md) up to the first full build |
 | Language of the deliverables | The user's. Keep game terms in English |
 
-**Narrow requests.** For a question about one choice (supports, anoint, a unique, a DPS check) or a pasted build, do only what it needs: check the engine, load the build or build the consensus, model the skill, measure the choice in the four profiles, and run the audit checklist on the result. Read the class and skill from a pasted build. Offer the full plan at the end.
+**Narrow requests.** For a question about one choice (supports, anoint, a unique, a DPS check) or a pasted build, do only what it needs: check the engine, load the build or build the consensus, model the skill, measure the choice in the four profiles, and run the audit checklist on the result. Read the class and skill from a pasted build. For a [guide comparison](references/research.md#comparing-a-supplied-guide) or a [levelling correction](references/progression.md), test the affected choices. Offer the full plan at the end.
 
 ## 2. Check the engine
 
@@ -100,7 +100,7 @@ Read [references/calculation.md](references/calculation.md) first; it has the wo
 3. **Baseline**: build the ladder consensus and save it. State all gains relative to it.
 4. **Optimise by measurement**: ascendancy, support gems, Spirit, weapon base, uniques, runes, jewels, permanent campaign choices, anoint, the tree, then defence and utility. Change one thing, measure, keep or revert, log. No measurement, no claim. Every search has a [limit](references/calculation.md#limits): five attempts at most, then take the best and go on.
 5. **Audit** with [references/audit.md](references/audit.md). A result that looks very good needs it most.
-6. **Gear sets and stages**: the optimised build is the realistic set. Derive the starter and ceiling sets and one build per stage from it, and run the item, campaign and recovery checks of the audit on each. A second scheme gets the same steps only if the [rule for schemes](references/calculation.md#gear-sets) allows it.
+6. **Gear sets and stages**: the optimised build is the realistic set. Derive the starter and ceiling sets and one build per stage from it, and run the item, campaign and recovery checks of the audit on each. Check the [route from the class start](references/progression.md) before freezing the trees. A second scheme gets the same steps only if the [rule for schemes](references/calculation.md#gear-sets) allows it.
 
 Call `save_build` after every accepted step, with an absolute path: the server does not know your working directory. The engine holds one build in memory and loses it on a restart. Subagents may share it with you, so only one worker at a time may use the MCP server; parallel calculations need their own `pob-cli` process.
 
@@ -122,7 +122,7 @@ Read [references/output.md](references/output.md) for files, sections and the bu
 
 - [ ] a summary with versions, sources, main table, all assumptions with their sensitivity, and what still needs checking in the game
 - [ ] `.md`, `.xml` and `.pob.txt` for every stage, and `.xml` and `.pob.txt` for every gear set; each `.md` explains "How it works" and "Why"
-- [ ] a short plan for levels 1–60, without numbers or import codes
+- [ ] a short campaign plan with a connected allocation order, usable early links and any refunds
 - [ ] a measurement log, and the results of both reviews
 - [ ] unique item recommendations, measured against a rare in the same slot
 - [ ] permanent campaign choices: act, quest, what to take, one measured number

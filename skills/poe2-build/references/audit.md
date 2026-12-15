@@ -5,12 +5,14 @@ Try to prove the result wrong. Fix what you find, measure again, and write the f
 ## Checklist
 
 **Counted twice, or spent and kept**
+- [ ] For a stored resource, separate generation from damage. Bound the boosted time by the starting stock, generation, cap and consumption during the actual channel windows. Show sustained and resource-rich rates separately. Include only damage that fits the rotation.
 - [ ] Does a support or skill consume a resource (Rage, charges, Glory, Life) that the configuration also counts as full? Compare gain and spending per second.
 - [ ] Is an effect that PoB already applies also entered by hand (config, `custom_mods`, `extra_more`)?
 - [ ] Does a part of the rotation contain damage that another stat set already has?
 - [ ] Ailments that do not stack: only the strongest counts. Is the number of applications real?
 
 **Impossible at the same time**
+- [ ] Check the actual skill output after applying a support. If PoB accepts a totem support but the limit stays unchanged, compare the game text and stat mapping. Keep unconfirmed extra hits out of the total. Count placements, projectiles and hits separately.
 - [ ] Auras, banners, stances, heralds or marks that cannot be active together, by the rules of the current patch (in 1.0.0: one banner of each type).
 - [ ] Skills that need different weapons: each group is bound to a weapon set with the right weapon, and the buffs survive the swap.
 - [ ] One movement or channel at a time; the time of every setup action is in the cycle, including the end of a channel and placing banners or totems.
@@ -28,6 +30,7 @@ Try to prove the result wrong. Fix what you find, measure again, and write the f
 - [ ] If a support reduces the area, PoB's DPS shows only the gain. State how much area is lost.
 
 **Items and character**
+- [ ] At each [campaign checkpoint](progression.md), the next passive is reachable, the links work together and the first cast and repeat cycle are affordable. Count refunds and verify any bridge before removing the old path.
 - [ ] The weapon of the realistic set is at the level of good ladder characters, not of the best few: count how many of the sampled characters have one as good.
 - [ ] The headline does not depend on an item that nobody on the ladder wears. The result without the most expensive item is measured.
 - [ ] Mods, tiers, bases and sockets are legal for this slot, item level and character level; limits of one per character are respected.
@@ -65,7 +68,7 @@ Fix confirmed findings once and measure again. Write the result into `measuremen
 
 ## Verification
 
-1. **Round trip.** For each build call `save_build`, load the file with `load_build(xml_path=…)` and compare the numbers. Load the text of every `.pob.txt` with `load_build(pob_code=…)` and compare again. Check that all items are still equipped.
+1. **Round trip.** For each build call `save_build`, load the file with `load_build(xml_path=…)` and compare the numbers. Load the text of every `.pob.txt` with `load_build(pob_code=…)` and compare again. Check equipped items, allocated IDs, ascendancy, attribute choices, enabled groups, main stat set and weapon bindings. Switch sets and check Spirit, requirements and lost defences. Restore the intended active set before measuring.
 2. **Fresh process.** Write `control.json`, a list of calls for `pob-cli run`:
 
    ```json
