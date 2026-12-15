@@ -1,12 +1,12 @@
 # Example: Cyclone Duelist, from request to import code
 
-A complete run in the order of the workflow, shortened to inputs, decisions and numbers. State of the run: Path of Exile 2 1.0.0 Hotfix 9, PoB-PoE2 v0.26.0, tree `1_0`, December 2026. Look up the current versions for your own run.
+A complete run in the order of the workflow, shortened to inputs, decisions and numbers. State of the run: Path of Exile 2 1.0.0 Hotfix 9, PoB-PoE2 v0.26.0, tree `1_0`, December 2026. Look up the current versions for your own run. `final_95` has a sword that only the best ladder characters own; by the current rules it would be a variant ([section 6](#6-results)).
 
 ## 1. Input
 
 > Duelist, Cyclone. Standard league. Damage first, then speed, then survivability.
 
-Class and skill are given, so nothing is asked. Stated defaults: three gear sets; stages 60, 75, 80, 90, 95; ascendancy by comparison. The user also wanted a levelling plan. Standard had 54 Duelists, the highest at level 46, so the meta comes from the challenge league of the same patch, and the report says so.
+Class and skill are given, so nothing is asked. Stated defaults: three gear sets; stages 60, 75, 80, 90, 95; ascendancy by comparison. Standard had 54 Duelists, the highest at level 46, so the meta comes from the challenge league of the same patch, and the report says so.
 
 ## 2. Research
 
@@ -18,7 +18,7 @@ Class and skill are given, so nothing is asked. Stated defaults: three gear sets
 | Ascendancy | Master at Arms 78.4% of all Duelists, Knight 21.3% |
 | Support gems | Burgeon II, Close Combat II, Rapid Attacks II, Ancestral Call II, Momentum |
 | Spirit | Herald of Blood 79.7%, Blood of the Arena 72.1%, War Banner 48.5%, Herald of Ash 38.9%, Attrition 35.1% |
-| Weapon | One two-handed sword 84.3%; best seen 671 physical DPS, typical 490–560 |
+| Weapon | One two-handed sword 84.3%; best seen 671 physical DPS |
 | Top 100 by level, median | Life 2,109, EHP 6.1k; best EHP 18k |
 | DPS | Not shown by poe.ninja for Cyclone: PoB does not add the skill up |
 
@@ -38,39 +38,43 @@ Cyclone has three stat sets: the spin, sand disks and blood waves. At gem level 
 | Blood wave | Hit of stat set 3 | One per 0.62 s, scales with attack speed |
 | Sand disk | Hit of stat set 2 | One per 0.333 s, 2 hits on a boss, 3 when clearing (possible: 1–8) |
 | Bleeding | DPS of stat set 3, with the real number of wave hits | Keeps ticking during the setup |
-| Setup | Time and damage of one use of each skill | 1.00 s |
+| Setup | Time and damage of one use of each skill | 1.00 s, plus 0.34 s for the end of the channel and 0.25 s for placing the banner |
 
 This is the server's `cyclone` profile. The main number comes from one call on the final build:
 
 ```json
-{"tool": "rotation_dps", "args": {"profile": "cyclone", "scenario": "boss", "surface": "shocked"}}
+{"tool": "rotation_dps", "args": {"profile": "cyclone", "scenario": "boss_opening", "surface": "shocked"}}
 ```
 
 | | Spin | Waves | Disks | Bleeding | Setup | Sum |
 |---|---|---|---|---|---|---|
-| Peak in the window | 258,691 | 415,437 | 160,619 | 171,094 | – | 1,005,841 |
-| Average of the 7.00 s cycle | 221,837 | 356,253 | 137,736 | 171,094 | 1,001 | **887,921** |
+| Peak in the window | 194,616 | 313,262 | 120,552 | 125,992 | – | 754,422 |
+| Average of the 7.59 s cycle | 153,928 | 247,769 | 95,348 | 125,992 | 690 | **623,726** |
 
-By hand for the waves: 203,860 per hit × 2.161 per second × 0.943 (War Banner, below) = 415,437; × 6 s ÷ 6.997 s = 356,253.
+By hand for the waves: 170,308 per hit × 2.161 per second × 0.9428 (War Banner up 75% of the time) × 0.9286 × 0.9726 (Burgeon and Momentum ramp-up) ≈ 313,262; × 6 s ÷ 7.586 s = 247,769.
+
+With Rage and Attrition built up, without the ramp-up and the extra 0.59 s, the same build deals 815,185 (`boss`): the number for long fights.
 
 **Profiles**
 
-| | Boss | Clear | Pessimistic boss |
-|---|---|---|---|
-| Enemy | Pinnacle (Boss at 60 and 75) | Same | Same |
-| War Banner | 75% uptime, as a factor of −5.7% | Up | None |
-| Rage | 30 | Maximum | 0 |
-| Attrition (time the enemy has been in your Presence) | 20 s | 0 s | 0 s |
-| Shocked Ground and Shock | 100% with Berek's Grip | Same | None |
-| Onslaught, killed recently | No | Yes | No |
-| Hits per disk | 2 | 3 | 2 |
-| Distance | 1.5 m | 1.5 m | 1.5 m |
+| | Boss (first 20 s) | Long fight | Clear | Pessimistic boss |
+|---|---|---|---|---|
+| Scenario | `boss_opening` | `boss` | `clear` | `pessimistic_boss` |
+| Enemy | Pinnacle (Boss at 60 and 75) | Same | Same | Same |
+| War Banner | Up 75% of the time | Same | Up | None |
+| Rage | 24.4: from 0 to 30 at 4 per second | 30 | Maximum | 0 |
+| Attrition (time the enemy has been in your Presence) | 10 s | 20 s | 0 s | 0 s |
+| Burgeon and Momentum | With ramp-up | Full | Full | Full |
+| Shocked Ground and Shock | 100% with Berek's Grip | Same | Same | None |
+| Killed recently | No | No | Yes | No |
+| Hits per disk | 2 | 2 | 3 | 2 |
+| Distance | 1.5 m | 1.5 m | 1.5 m | 1.5 m |
 
-Ground and Shock are two separate options: `surface` sets the ground, and `conditionEnemyShocked` in the build sets Shock. Builds without Berek's Grip run without both. The scenario `pessimistic_boss` turns both off by itself and is called without `surface`. Each scenario measures its own setup: Onslaught shortens it to 0.89 s when clearing.
+Ground and Shock are two separate options: `surface` sets the ground, and `conditionEnemyShocked` in the build sets Shock. Builds without Berek's Grip run without both. The scenario `pessimistic_boss` turns both off by itself and is called without `surface`. Intimidate and Onslaught are off: nothing in the build provides them.
 
 ## 4. Decisions by measurement
 
-The consensus build with gear of the same quality was the baseline. The chain to the first audited build, boss profile:
+The consensus build with gear of the same quality was the baseline. The decisions below were measured in the long fight profile; use the boss profile in your run. The chain from the baseline to the build before the audit:
 
 | Step | Factor |
 |---|---|
@@ -81,29 +85,31 @@ The consensus build with gear of the same quality was the baseline. The chain to
 | Tree, ascendancy, two Rubies with Rage | ×1.581 |
 | **Total** | **×5.427** |
 
-The chain was measured on the preceding PoB release; its factors are valid for that release, and the absolute numbers are not mixed with those below.
+These factors come from the preceding PoB release and cannot be multiplied with the numbers below.
 
 - **Master at Arms.** Knight was about 11% weaker in PoB. With an estimate for an aura that PoB misses it is about 2% stronger, but it loses 232 Life and the third weapon set.
-- **One banner.** Only one can be placed at a time, so War Banner stands alone.
+- **No second banner.** The patch allows one banner of each type. Defiance Banner adds 16.5% EHP while it stands and lifts the maximum hit to 5,148, but no damage, and needs 30 Spirit with 18 free. Dropping Herald of Blood for it costs 4.0% on the boss.
 - **Runes in the sword.** Perfect Iron Rune and Farrul's Rune of the Hunt: +15.3% together.
 - **Last five passives.** Overwhelming Strike with its path, and Attack Damage: +12.6% on the boss.
 - **Cost of Life.** Blood Price makes skills cost Life: 170 per second for Cyclone and 185 per setup. Leech returns 260 per second and regeneration 18.9, so 31% of the leech can be lost before the balance turns negative.
 
-**Comparisons for the layout and the page** (final build, boss average, difference if the alternative replaces the choice):
+**Comparisons for the layout and the page** (final build, long fight average, difference if the alternative replaces the choice):
 
 | Choice | Alternatives |
 |---|---|
-| Heavy Swing | Brutality II −2.2%, Rapid Attacks II −9.9%. Rageforged II shows +11.2%, but spends the Rage that the profile counts |
-| Heft | Brutality II −2.7%, Rapid Attacks II −10.9%, Ancestral Call II −18.8% |
+| Heavy Swing | Brutality II −2.2%, Rapid Attacks II −9.9%. Rageforged II shows +11.1%, but spends the Rage that the profile counts |
+| Heft | Brutality II −2.7%, Rapid Attacks II −11.0%, Ancestral Call II −18.8% |
 | Greatsword base | Next best of 15 bases −18.7% |
-| Berek's Grip | Without its Shocked Ground and Shock −22% |
+| Berek's Grip | Without its Shocked Ground and Shock −24% |
 
 ## 5. Audit
+
+Factors on the long fight average:
 
 | Finding | Factor |
 |---|---|
 | Rage spent by a support and counted as full | ×0.899 |
-| Banner uptime of 90% lowered to 75%; a second, impossible banner removed | ×0.964 |
+| Banner uptime of 90% lowered to 75%; a second banner removed | ×0.964 |
 | Disk hits on a boss from 3 to 2 | ×0.914 |
 | Sword better than any on the ladder (810 physical DPS) replaced with 661 | ×0.788 |
 | Distance from 1 m to 1.5 m | ×0.952 |
@@ -116,31 +122,34 @@ The audit removed 40% of the first result. That is why it is part of the workflo
 
 | Assumption | Change | Effect |
 |---|---|---|
-| Shock and Shocked Ground | No Shock / neither | −15% / −22% |
-| Rage 30 | 15 / 0 | −12% / −23% |
+| Shock and Shocked Ground | No Shock / neither | −17% / −24% |
+| Rage 24.4 | 30 / 15 / 0 | +5% / −7% / −20% |
 | War Banner 75% | 100% / none | +6% / −18% |
-| Disk hits 2 | 1 / 8 | −8% / +47% |
+| Disk hits 2 | 1 / 8 | −8% / +46% |
 | Distance 1.5 m | 1 m / 2.5 m | +5% / −10% |
-| Attrition 20 s | 0 s | −9% |
-| Anoint available | No | −8.5% |
-| Setup 1.00 s | +0.1 s | −1.2% |
+| Attrition 10 s | 20 s / 0 s | +5% / −5% |
+| Momentum | Never active | −27% |
+| Anoint available | No (long fight) | −8.5% |
+| Setup 1.59 s | +0.1 s | −1.0% |
 
 ## 6. Results
 
-| Build | Boss average | Clear average | Pessimistic boss average | Life | EHP | Max physical hit | F/C/L/Chaos | Speed | Sword DPS / Cyclone level |
-|---|---|---|---|---|---|---|---|---|---|
-| `stage_60` | 124,518 | 163,241 | 80,319 | 2,519 | 9,715 | 3,046 | 75/75/75/26 | 119% | 473 / 18 |
-| `stage_75` | 429,495 | 508,425 | 183,795 | 3,016 | 21,090 | 4,131 | 75/75/75/49 | 124% | 592 / 24 |
-| `stage_80` | 570,833 | 672,501 | 243,503 | 3,311 | 18,331 | 4,718 | 75/75/75/61 | 124% | 629 / 25 |
-| `stage_90` | 788,824 | 921,176 | 343,756 | 3,698 | 21,378 | 5,252 | 75/75/75/61 | 131% | 661 / 27 |
-| `final_95_starter` | 364,725 | 428,765 | 206,262 | 3,218 | 14,101 | 4,536 | 75/75/75/28 | 122% | 506 / 24 |
-| **`final_95`** | **887,921** | 1,033,450 | 392,251 | 3,770 | 21,794 | 5,336 | 75/75/75/61 | 131% | 661 / 27 |
-| `final_95_ceiling` | 1,655,389 | 1,924,206 | 741,385 | 3,913 | 24,089 | 5,538 | 75/75/75/67 | 131% | 1,133 / 30 |
-| `final_95_uniques` | 1,110,723 | 1,291,131 | 500,750 | 3,494 | 18,253 | 4,932 | 75/75/75/48 | 131% | 661 / 27 |
+| Build | Boss average | Long fight | Clear average | Pessimistic boss average | Life | EHP | Max physical hit | F/C/L/Chaos | Speed | Sword DPS / Cyclone level |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `stage_60` | 90,810 | 113,880 | 132,449 | 73,017 | 2,530 | 9,261 | 2,805 | 75/75/75/26 | 119% | 473 / 18 |
+| `stage_75` | 303,625 | 399,071 | 422,583 | 167,086 | 3,028 | 19,056 | 3,800 | 75/75/75/49 | 124% | 592 / 24 |
+| `stage_80` | 396,935 | 521,462 | 555,732 | 219,871 | 3,322 | 16,065 | 4,331 | 75/75/75/59 | 124% | 629 / 25 |
+| `stage_90` | 552,535 | 722,721 | 765,463 | 310,630 | 3,710 | 18,885 | 4,813 | 75/75/75/61 | 131% | 661 / 27 |
+| `final_95_starter` | 251,898 | 331,534 | 350,665 | 187,511 | 3,229 | 12,638 | 4,155 | 75/75/75/28 | 122% | 506 / 24 |
+| **`final_95`** | **623,726** | 815,185 | 859,322 | 354,501 | 3,782 | 19,252 | 4,889 | 75/75/75/61 | 131% | 661 / 27 |
+| `final_95_ceiling` | 1,133,125 | 1,476,752 | 1,552,484 | 649,240 | 3,925 | 21,247 | 5,073 | 75/75/75/67 | 131% | 1,095 / 30 |
+| `final_95_uniques` | 780,937 | 1,019,920 | 1,074,177 | 452,572 | 3,507 | 16,166 | 4,520 | 75/75/75/48 | 131% | 661 / 27 |
 
-Sword DPS is without runes. `stage_60` is the state right after the campaign, with rares only; Berek's Grip, or Wake of Destruction before it, is its first upgrade. The jump from 60 to 75 is mostly that ring and the better sword. EHP falls from 75 to 80 because the enemy changes from Boss to Pinnacle.
+Sword DPS is without runes. `stage_60` is the state right after the campaign: rares and Blood Price. Its first upgrade is Berek's Grip, or Wake of Destruction before it. The jump from 60 to 75 is mostly that ring and the better sword. EHP falls from 75 to 80 because the enemy changes from Boss to Pinnacle. The maximum hit of `final_95` is 2% short of the target of 5,000.
 
-**Realistic set**
+**Is the sword available?** Compare its physical DPS with the swords of the ladder: of 30 characters at level 88 and above, 1 has 661 or more and 9 have about 503 or more. By the [availability rule](calculation.md#gear-sets), the main build would take a sword of about 503, and `final_95` would be a variant next to it. That build was not measured here. Without the Shocked Ground and Shock of Berek's Grip the boss average falls to about 477,000.
+
+**Set of `final_95`**
 
 | Part | Choice |
 |---|---|
@@ -151,28 +160,50 @@ Sword DPS is without runes. `stage_60` is the state right after the campaign, wi
 | Uniques | Blood Price, Berek's Grip, Greentusk ×2 |
 | Ascendancy | Pit Fighter, Karui Artefacts, Manifold Master, Weapon Mastery: Conviction, Bait and Switch |
 
-**Upgrades of the starter set:** Berek's Grip +27.5%; a sword of about 660 DPS with +3 to Melee skills, about +50%; gloves and amulet with +2 to Melee skills; the anoint +10.2%.
+**Upgrades of the starter set:** Berek's Grip +30%; a sword of about 660 DPS with +3 to Melee skills, about +50%; gloves and amulet with +2 to Melee skills; the anoint +10.2%.
+
+**Permanent campaign choices** (measured on `final_95`, one at a time)
+
+| Act | Source | Take | Effect |
+|---|---|---|---|
+| 2 | Clan relics, Valley of the Titans | Charm slot and charm charges | Not calculated |
+| 3 | Venom Draught | 25% stun threshold | Stun chance from a boss hit 49% → 40% |
+| 4 | Tribal Medicine | 30% Armour, Evasion and Energy Shield (Kaom) | EHP +4.3%; the other option +2.1% |
+| 4 | Tests in the Halls of the Dead | +5% Lightning and Cold Resistance, +5 Strength | Strength: +12 Life |
+| 4 | Goddess of Justice | 30% Life recovery from flasks | Not calculated |
+
+Together they raise EHP by about 5%; damage does not change.
+
+**Levels 1–60**
+
+| Level | Main skill | Stances | Weapons |
+|---|---|---|---|
+| 1–21 | Bloodied Blade or Sand Scour | From 14: Rending Dash, then Bloodied Blade | Two-handed sword |
+| 22–30 | Cyclone | Rending Dash, Bloodied Blade, Cyclone | Two-handed sword |
+| 31–60 | Cyclone | Engage, Gladiator's Prowess, swap, Cyclone | Two-handed sword; two one-handed swords in weapon set 2 |
+
+Passives follow the tree of `stage_60` from the start, so nothing is refunded. Uniques on the way: Greentusk from level 10, Wake of Destruction from 16, Ryslatha's Coil from 31.
 
 ## 7. Unique items
 
-All 285 uniques in PoB for eight slots were tested on `final_95`. "Worn" is the share among 5,011 Master at Arms characters with Cyclone. Unique swords are missing in PoB's database and were equipped as text from poe2db.
+All 285 uniques in PoB for eight slots were tested on `final_95`. "Worn" is the share in a sample of 5,011 Master at Arms characters with Cyclone (poe.ninja, 2026-12-14). Unique swords are missing in PoB's database and were equipped as text from poe2db. Damage is the long fight average; all values are before the lost stats are repaired.
 
 | Slot | Unique (level) | Worn | What it does here | Against the rare | Stage | Verdict | Cover the lost stats with |
 |---|---|---|---|---|---|---|---|
-| Belt | Ryslatha's Coil (31) | 3% | Raises maximum Physical Attack Damage, which helps the waves and the strongest Bleeding | +25.1% boss; Fire 58, Lightning 50, EHP −4.7k | From 31, best from 80 | **Best upgrade** | Resistance runes in boots and body armour |
-| Boots | Wake of Destruction (16) | 41% | Shocked Ground | +42.7% at 60; speed −5 to −14 points | 22–60 | Until Berek's Grip | Cold runes in body armour and gloves |
-| Ring | Berek's Grip (42) | 4% | Cyclone always counts as being on Shocked Ground. PoB does not parse the line; set by config **(estimate)** | +25% | From 60 | **Required** | Not needed |
-| Helmet | Blood Price (51) | 22% | Blood Magic: skills cost Life | 0% damage, about −1.2k EHP and −14 Chaos | From 60 | **Required**: the build pays skill costs with Life | Chaos on body armour |
+| Belt | Ryslatha's Coil (31) | 3% | Raises maximum Physical Attack Damage, which helps the waves and the strongest Bleeding | +25.1% boss; Fire 58, Lightning 50, EHP −21% | From 31, best from 80 | **Best upgrade** | Resistance runes in boots and body armour |
+| Boots | Wake of Destruction (16) | 41% | Shocked Ground | +44.9% at 60; speed −5 to −14 points | 22–60 | Until Berek's Grip | Cold runes in body armour and gloves |
+| Ring | Berek's Grip (42) | 4% | Cyclone always counts as being on Shocked Ground. PoB does not parse the line; set by config **(estimate)** | +27%, +38% at 60 | From 60 | **Required** | Not needed |
+| Helmet | Blood Price (51) | 22% | Blood Magic: skills cost Life | 0% damage, about −5% EHP and −14 Chaos | From 60 | **Required**: the build pays skill costs with Life | Chaos on body armour |
 | Weapon set 2 | Greentusk (10) | 64% | Engage applies Parried on hit, so Parry is not needed | +0.9% | From 31 | **At least one** | Not needed |
-| Belt | Mageblood (55) | 0.3% | Four permanent flask effects | +11.7%, EHP +3.1k, Life −276 | From 90 | Good, more defensive | Not needed |
-| Body | Kaom's Heart (67) | 0.3% | +1,500 Life, no Spirit | −32.7%, EHP −3.7k | – | No: the banner and Attrition must be dropped | – |
-| Sword | Hiltless (27) | 10% | Damage from your own Blood Loss; PoB does not calculate it | −41% at 31, −75% at 60 | – | No | – |
+| Belt | Mageblood (55) | 0.3% | Four permanent flask effects | +11.7%, EHP +14%, Life −276 | From 90 | Good, more defensive | Not needed |
+| Body | Kaom's Heart (67) | 0.3% | +1,500 Life, no Spirit | −32.7%, EHP −16% | – | No: the banner and Attrition must be dropped | – |
+| Sword | Hiltless (27) | 10% | Damage from your own Blood Loss; PoB does not calculate it | −75% at 60 | – | No | – |
 
-`final_95_uniques` is the realistic set with Ryslatha's Coil, repaired with two resistance runes and one better boot mod. It misses the targets for Life (3,500) and Chaos Resistance (50%) by a little, so it is a variant and the main set keeps the rare belt.
+`final_95_uniques` is `final_95` with Ryslatha's Coil, repaired with two resistance runes and one better boot mod. It misses the target for Chaos Resistance (50%) by a little, so it is a variant and `final_95` keeps the rare belt.
 
 ## 8. What PoB does not calculate
 
-Berek's Grip's ground line, Parried, Bait and Switch, Blood Loss, the Spirit cost of Blood of the Arena (assumed 30), Glory, and the leech resistance of monsters.
+Berek's Grip's ground line, Parried, Bait and Switch, Blood Loss, the Spirit cost of Blood of the Arena (assumed 30), and Glory.
 
 In the PoB app the files open with the same gear, tree, Life, EHP and resistances. Cyclone appears as three separate stat sets there, without rotation, without damage from Shocked Ground and without the Melee and Area bonuses.
 
@@ -182,4 +213,4 @@ In the PoB app the files open with the same gear, tree, Life, EHP and resistance
 
 Every file was loaded in a new `pob-cli` process, and all numbers matched the tables. `export_code` then gave one `.pob.txt` per stage and gear set.
 
-The code of `final_95` is in [../assets/cyclone-final_95.pob.txt](../assets/cyclone-final_95.pob.txt). In PoB: Import/Export Build, paste, import. To check the engine, load it with `load_build(pob_code=…)`, and call `rotation_dps` as in section 3. The averages are 887,921 for `boss` and 1,033,450 for `clear`, both with `surface` `shocked`, and 392,251 for `pessimistic_boss` without it. A newer PoB or data patch can change these numbers.
+The code of `final_95` is in [../assets/cyclone-final_95.pob.txt](../assets/cyclone-final_95.pob.txt). In PoB: Import/Export Build, paste, import. To check the engine, load it with `load_build(pob_code=…)`, and call `rotation_dps` as in section 3. The averages are 623,726 for `boss_opening`, 815,185 for `boss` and 859,322 for `clear`, all with `surface` `shocked`, and 354,501 for `pessimistic_boss` without it. A newer PoB or data patch can change these numbers.

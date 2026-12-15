@@ -11,12 +11,14 @@ Try to prove the result wrong. Fix what you find, measure again, and write the f
 - [ ] Ailments that do not stack: only the strongest counts. Is the number of applications real?
 
 **Impossible at the same time**
-- [ ] Auras, banners, stances, heralds or marks that cannot be active together. In particular, only one banner can be placed at a time.
+- [ ] Auras, banners, stances, heralds or marks that cannot be active together, by the rules of the current patch (in 1.0.0: one banner of each type).
 - [ ] Skills that need different weapons: each group is bound to a weapon set with the right weapon, and the buffs survive the swap.
-- [ ] One movement or channel at a time; the time of every setup action is in the cycle.
+- [ ] One movement or channel at a time; the time of every setup action is in the cycle, including the end of a channel and placing banners or totems.
 
 **Uptime**
 - [ ] Every buff, debuff, ground effect and charge: where it comes from, how long it takes to build up, how long it lasts, also on a boss without adds.
+- [ ] Every condition switched on in the config has a source in the build. `warnings` finds only debuffs that nothing mentions; check Shock, other ailments and your own conditions yourself.
+- [ ] Shock from Shocked Ground: PoB raises it with Magnitude of Ailments, but only its base of 20% is confirmed ([poe2db](https://poe2db.tw/us/Shock)). If `CurrentShock` in `get_stats` is higher and no confirmed source explains it, correct it with `extra_more`: `more_pct` = (120 ÷ (100 + `CurrentShock`) − 1) × 100, only in scenarios with Shock. `conditionShockEffect` cannot lower it.
 - [ ] Effects that ramp up count at their average over the fight, not their maximum.
 - [ ] Shock, Freeze, stun, Armour Break and similar on bosses: confirmed, or an assumption with sensitivity?
 - [ ] Flasks and charms count only as a bonus.
@@ -26,13 +28,15 @@ Try to prove the result wrong. Fix what you find, measure again, and write the f
 - [ ] If a support reduces the area, PoB's DPS shows only the gain. State how much area is lost.
 
 **Items and character**
-- [ ] The weapon of the realistic set is not better than the best on the ladder.
-- [ ] Mods, tiers, bases and sockets are legal; limits of one per character are respected.
+- [ ] The weapon of the realistic set is at the level of good ladder characters, not of the best few: count how many of the sampled characters have one as good.
+- [ ] The headline does not depend on an item that nobody on the ladder wears. The result without the most expensive item is measured.
+- [ ] Mods, tiers, bases and sockets are legal for this slot, item level and character level; limits of one per character are respected.
 - [ ] Attributes, Spirit, passive, ascendancy and weapon set points are within budget.
-- [ ] Every item line and every important passive has an effect in PoB, or is listed as manual.
+- [ ] Campaign rewards are set explicitly: every choice is made, and no stage has a reward from later.
+- [ ] Every item line and every important passive has an effect in PoB, or is listed as manual. This includes penalties.
 
 **Survival**
-- [ ] Balance over a whole cycle: leech + regeneration − cost of the skill − cost of the setup. State the share of the leech that can be lost before the balance turns negative; monsters can resist leech, and PoB does not model that.
+- [ ] Balance over a whole cycle: leech + regeneration − cost of the skill − cost of the setup. State the share of the leech that can be lost before the balance turns negative; PoB already applies the leech resistance of monsters by level.
 - [ ] Resistances are capped without flasks and charms.
 - [ ] The rotation recovers after the player is stunned or the boss is invulnerable for a phase.
 
@@ -50,7 +54,7 @@ Measure the boss average at the realistic low and high end of each manual assump
 
 ## Review
 
-One round, after the audit and before the verification. Give the build folder to a subagent that did not work on the build, without your conclusions. Without subagents, do it yourself as a separate pass that starts from the files, not from memory. The reviewer checks:
+One round, after the audit and before the verification. The reviewer gets the build folder and checks:
 
 - the profiles are the same for all builds and stages, and for the baseline;
 - every accepted decision has a measurement in `measurements.md` that supports it;
@@ -68,10 +72,11 @@ Fix confirmed findings once and measure again. Write the result into `measuremen
    [
      {"tool": "engine_info", "args": {}},
      {"id": "final_95", "tool": "load_build", "args": {"xml_path": "final_95.xml"}},
-     {"id": "final_95 boss", "tool": "rotation_dps", "args": {"profile": {"name": "my-skill"}, "scenario": "boss"}},
+     {"id": "final_95 boss", "tool": "rotation_dps", "args": {"profile": {"name": "my-skill"}, "scenario": "boss_opening"}},
+     {"id": "final_95 long fight", "tool": "rotation_dps", "args": {"profile": {"name": "my-skill"}, "scenario": "boss"}},
      {"id": "final_95 stats", "tool": "get_stats", "args": {"preset": "core,defence"}}
    ]
    ```
 
    Replace the `profile` object with the full contents of `profile.json`. For a skill without a profile use `set_config` and `get_stats` instead of `rotation_dps`. Cover all builds and profiles. Run it from the build folder with the command in SKILL.md, and compare each number with the tables. Keep the script with the build, so that the calculation can be repeated after the next patch.
-3. **Tables.** Fill them from the verification output, not from notes made along the way.
+3. **Tables.** Fill the tables of the delivered builds from the verification output, not from notes made along the way.

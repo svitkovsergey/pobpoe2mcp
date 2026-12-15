@@ -92,6 +92,12 @@ def main() -> int:
     assert al["points"]["used"] == independent == al["nodesAdded"] == len(tree["allocatedIds"])
     assert tree["pobPointDisplay"].split("/")[0].strip() == str(independent)
     assert tree["points"]["availableAtLevel"] == 89 + 24
+    assert "equip them as item text" in t.search_items(kind="unique", item_type="Two Hand Sword")["note"]
+    try:
+        t.search_items(item_type="Axxe")
+        raise AssertionError("an unknown item_type must fail")
+    except PobError as exc:
+        assert "Two Hand Sword" in str(exc)
     bad = t.alloc_nodes(["No Such Node", 999999])
     print("bad alloc reported:", bad["ok"], bad["errors"])
     assert bad["ok"] is False and len(bad["errors"]) == 2 and bad["nodesAdded"] == 0
@@ -99,6 +105,8 @@ def main() -> int:
     print("ascendancy:", [(r["name"], r.get("variant"), r["ok"]) for r in asc["results"]], "| ascendancy points:", asc["points"]["ascendancyUsed"],
           "| extra passive points:", asc["points"]["extraPoints"])
     assert asc["ok"]
+    assert any("Traditions of Combat has no option" in w for w in t.alloc_nodes(["Traditions of Combat"])["warnings"])
+    assert not any("no option" in w for w in t.alloc_nodes(["Karui Artefacts"])["warnings"])
 
     head("3. attack skill + supports + weapon from raw text")
     cyc = t.search_gems("cyclone")
@@ -121,6 +129,12 @@ def main() -> int:
     eq = t.equip_item("Weapon 1", MACE)
     print("mace from raw text:", eq["item"]["name"], eq["weapon"], "| replaced:", eq["replaced"])
     t.equip_item("Body Armour", ARMOUR)
+    unsourced = lambda **config: [w for w in t.set_config(config)["warnings"] if "mentions it" in w]
+    assert "conditionEnemyIntimidated" in unsourced(conditionEnemyIntimidated=True)[0]
+    assert not unsourced(conditionEnemyIntimidated=False)
+    for level in (10, 90):
+        t.set_character(level=level)
+        assert any("needs level" in w for w in t.get_stats("core")["warnings"]) == (level == 10)
     try:
         t.equip_item("Weapon 1", "Rarity: RARE\nNope\nNot A Real Base\n")
         raise AssertionError("bogus base accepted")

@@ -114,12 +114,12 @@ if launch.promptMsg then
 	error("PoB error while loading item DBs: " .. tostring(launch.promptMsg), 0)
 end
 
-local function runOwn(name)
+local function runOwn(name, ...)
 	local chunk, err = loadstring(cfg.sources[name], "@pob_mcp/" .. name)
 	if not chunk then
 		error("cannot load " .. name .. ": " .. tostring(err), 0)
 	end
-	return chunk()
+	return chunk(...)
 end
 
 -- fills gaps of PoB's data in memory only; each step checks the native data first
@@ -127,5 +127,7 @@ if os.getenv("POB_MCP_NO_PATCH") ~= "1" then
 	runOwn("data_patch.lua")
 end
 
-runOwn("api.lua")
+local lib = runOwn("api.lua", runOwn("item_check.lua"))
+runOwn("compare.lua", lib)
+runOwn("optimize.lua", lib)
 return "ok"

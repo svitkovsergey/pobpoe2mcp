@@ -220,6 +220,14 @@ def main() -> int:
             message = rejected(**kwargs)
             check(f"rotation: a wrong {name} is rejected", bool(message), message)
         check("rotation: the build is unchanged after errors", stats(t)["TotalDPS"] == plain, f"{stats(t)['TotalDPS']} vs {plain}")
+        boss = t.rotation_dps("cyclone", scenario="boss", setup_s=1.5)
+        check("rotation: Rage without a source is reported", any("multiplierRage" in w for w in boss["warnings"]), str(boss["warnings"]))
+        check("rotation: a banner the build lacks is reported", any("bannerPlanted" in w for w in boss["warnings"]), str(boss["warnings"]))
+        opening = t.rotation_dps("cyclone", scenario="boss_opening")
+        check("rotation: opening adds nothing for what the build lacks", opening["assumptions"]["extraMore"] == [] and list(opening["rotation"]["overhead"]) == ["end of channel"],
+              str(opening["assumptions"]) + str(opening["rotation"]["overhead"]))
+        message = rejected(uptime={"multiplierRage": 0.5})
+        check("rotation: a wrong uptime is rejected", "on/off" in message, message)
         # any other skill needs only data: an inline profile
         t.set_skills([{"skill": "Engage", "level": 20}])
         e = t.rotation_dps({"skill_id": "EngagePlayer", "parts": [{"name": "hit", "stat_set": 1, "output": "TotalDPS"},
@@ -229,9 +237,29 @@ def main() -> int:
 
         # the example of the skill: its numbers must come out of the box
         t.load_build(pob_code=EXAMPLE.read_text(encoding="utf-8").strip())
-        for scenario, surface, exp in (("boss", "shocked", 887921), ("clear", "shocked", 1033450), ("pessimistic_boss", None, 392251)):
+        for scenario, surface, exp in (("boss_opening", "shocked", 623726), ("boss", "shocked", 815185), ("clear", "shocked", 859322), ("pessimistic_boss", None, 354501)):
             got = t.rotation_dps("cyclone", scenario=scenario, surface=surface)["rotationAverageDps"]
             check(f"skill example: {scenario}", round(got) == exp, f"{got} vs {exp}")
+        exported = t.export_code()["code"]
+        all_stats = t.get_stats("all")
+        rotation = t.rotation_dps("cyclone", scenario="boss_opening", surface="shocked")
+        check("rotation: the build is not recalculated and not changed", rotation["summary"]["TotalDPS"] == round(all_stats["stats"]["TotalDPS"], 1)
+              and t.get_stats("all") == all_stats and t.export_code()["code"] == exported, str(rotation["summary"]))
+        t.eval_lua("build.characterLevel = 94 return 1")
+        stale = t.rotation_dps("cyclone", scenario="boss")["summary"]
+        check("rotation: a change made by eval_lua is in the summary", stale["Life"] == t.get_stats(keys=["Life"])["stats"]["Life"] != rotation["summary"]["Life"], str(stale))
+        t.load_build(pob_code=EXAMPLE.read_text(encoding="utf-8").strip())
+        check("rotation: no idle option in the example", not any("no effect" in w for w in t.rotation_dps("cyclone", scenario="boss")["warnings"]), "")
+        opening = t.rotation_dps("cyclone", scenario="boss_opening")
+        check("rotation: opening averages Rage over 20 s", opening["assumptions"]["opening"]["config"]["multiplierRage"] == 30 * (1 - 30 / 4 / 40), str(opening["assumptions"]["opening"]))
+        check("rotation: opening averages Burgeon over 6 s", {"name": "Burgeon II ramp-up", "more_pct": round((130 / 140 - 1) * 100, 2)} in opening["assumptions"]["extraMore"], str(opening["assumptions"]["extraMore"]))
+        off = t.rotation_dps("cyclone", scenario="boss_opening", config={"momentumDamage": False})
+        check("rotation: config switches a ramp-up off", [e["name"] for e in off["assumptions"]["extraMore"]] == ["Burgeon II ramp-up"], str(off["assumptions"]["extraMore"]))
+        check("rotation: overhead extends the setup", abs(opening["rotation"]["setupS"] - t.rotation_dps("cyclone", scenario="boss")["rotation"]["setupS"] - sum(opening["rotation"]["overhead"].values())) < 0.002, str(opening["rotation"]))
+        share = lambda **kw: t.rotation_dps("cyclone", scenario="boss", **kw)["rotationAverageDps"]
+        on, off, mixed, config = share(uptime={"bannerPlanted": 1}), share(uptime={"bannerPlanted": 0}), share(), share(config={"bannerPlanted": False})
+        check("rotation: uptime weights both states", on > off and abs(mixed - (0.75 * on + 0.25 * off)) < 0.001 * on, f"{mixed} vs {on} / {off}")
+        check("rotation: an explicit config value beats the uptime of the scenario", abs(config - off) < 1, f"{config} vs {off}")
     finally:
         t.engine.close()
 
