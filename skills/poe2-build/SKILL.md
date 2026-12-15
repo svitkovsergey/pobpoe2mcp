@@ -91,7 +91,7 @@ Read [references/calculation.md](references/calculation.md) first; it has the wo
 3. **Baseline**: build the ladder consensus and save it. State all gains relative to it.
 4. **Optimise by measurement**: ascendancy, support gems, Spirit, weapon base, uniques, runes, jewels, permanent campaign choices, anoint, the tree, then defence and utility. Change one thing, measure, keep or revert, log. No measurement, no claim. Every search has a [limit](references/calculation.md#limits): five attempts at most, then take the best and go on.
 5. **Audit** with [references/audit.md](references/audit.md). A result that looks very good needs it most.
-6. **Gear sets and stages**: the optimised build is the realistic set. Derive the starter and ceiling sets and one build per stage from it, and run the item, campaign and recovery checks of the audit on each.
+6. **Gear sets and stages**: the optimised build is the realistic set. Derive the starter and ceiling sets and one build per stage from it, and run the item, campaign and recovery checks of the audit on each. A second scheme gets the same steps only if the [rule for schemes](references/calculation.md#gear-sets) allows it.
 
 Call `save_build` after every accepted step, with an absolute path: the server does not know your working directory. The engine holds one build in memory and loses it on a restart. Subagents share it with you, so only one worker at a time may use the MCP server; parallel calculations need their own `pob-cli` process.
 

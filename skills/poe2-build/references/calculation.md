@@ -146,7 +146,11 @@ Every rare has at most three prefixes and three suffixes, with mods and tiers th
 
 **Availability decides what is the main build.** For every unique note the share of ladder characters that wear it and, if you can look it up on poe.ninja, its price, both with the date. If a build rests on an expensive or rare unique, or on an item of ceiling level, it is a variant, not the main build. State the headline also without the most expensive item.
 
-**Two good schemes**, such as one weapon and a pair, are both kept. Compare them under the same config and conditions, and say which one fits which budget.
+**One main build by default.** Compare other schemes, such as one weapon against a pair, cheaply on the realistic set with the same config: one `compare_variants` call, or one `optimize_tree` run if the scheme needs other passives. Build a second scheme in full, with its own stages, tree and files, only if:
+- on the realistic set it is within about 15% of the main build in the boss profile and meets the defensive targets, or
+- it is the better choice for another budget or stage: clearly cheaper for similar damage, or stronger at a stage where the main build lacks its key items.
+
+Otherwise give it one row, with its number, in the [comparison](output.md#reasons) of the choice it lost to. Build at most two schemes in full, the main build included, each with its own [time limits](#limits). If the user asks for a second scheme, build it whatever the numbers. A variant with an expensive unique, such as `final_95_uniques`, is not a second scheme.
 
 Give the upgrade order from starter to realistic, with the gain of each step.
 
