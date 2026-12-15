@@ -4,20 +4,51 @@ MCP server and CLI for **Path of Building (PoE2)**. It runs the real PoB engine 
 
 ## Install
 
-Requires Windows x64, [uv](https://docs.astral.sh/uv/) and [Git](https://git-scm.com/). uv installs Python if needed. PoB is a 422 MB download and needs 490 MB on disk, 920 MB during installation.
+Requirements:
 
-### Claude Code plugin
+- Windows x64, [uv](https://docs.astral.sh/uv/) and [Git](https://git-scm.com/). uv installs Python if needed.
+- 920 MB of free disk space for Path of Building (PoB): a 422 MB download, 490 MB once installed.
 
-```
-/plugin marketplace add svitkovsergey/pobpoe2mcp
-/plugin install pobpoe2mcp@pobpoe2mcp
-```
+### Claude Code
 
-The plugin contains the server and the [skill](#skill).
+- Install the plugin; it contains the server and the [skill](#skill). Run these commands one at a time:
 
-### Server only
+  ```
+  /plugin marketplace add svitkovsergey/pobpoe2mcp
+  /plugin install pobpoe2mcp@pobpoe2mcp
+  ```
 
-Add it to your MCP client's configuration (for Claude Code, `.mcp.json` in your project):
+- Restart Claude Code and call the skill: `/pobpoe2mcp:poe2-build 'Duelist' 'Cyclone'`.
+
+### Other agents (example: Codex)
+
+These steps follow the Codex documentation and are not tested yet.
+
+1. Add the MCP server:
+
+   ```powershell
+   codex mcp add pob -- uvx --from git+https://github.com/svitkovsergey/pobpoe2mcp pob-mcp
+   ```
+
+2. In `~/.codex/config.toml`, add these lines to the existing `[mcp_servers.pob]` section; some calculations take minutes:
+
+   ```toml
+   startup_timeout_sec = 120
+   tool_timeout_sec = 330
+   ```
+
+3. Copy the skill:
+
+   ```powershell
+   git clone --depth 1 https://github.com/svitkovsergey/pobpoe2mcp "$env:TEMP\pobpoe2mcp"
+   New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
+   Copy-Item -Recurse -Force "$env:TEMP\pobpoe2mcp\skills\poe2-build" "$HOME\.agents\skills"
+   Remove-Item -Recurse -Force "$env:TEMP\pobpoe2mcp"
+   ```
+
+4. Restart Codex and call the skill: `$poe2-build Duelist Cyclone`.
+
+Any other MCP client: copy [skills/poe2-build](skills/poe2-build) from this repository into its skills directory, if it has one, and add this server entry (for Claude Code without the plugin: `.mcp.json` in your project):
 
 ```json
 {
@@ -30,7 +61,7 @@ Add it to your MCP client's configuration (for Claude Code, `.mcp.json` in your 
 }
 ```
 
-The examples install the head of `main`. For a fixed [version](#versions), append its tag: `git+https://github.com/svitkovsergey/pobpoe2mcp@vX.Y.Z`.
+The Codex commands and the server entry install the head of `main`. For a fixed [version](#versions), append its tag to the `git+https` address (`…/pobpoe2mcp@vX.Y.Z`) and add `--branch vX.Y.Z` to `git clone`.
 
 ### First start
 
@@ -40,15 +71,23 @@ The first start downloads PoB in the background; until it is ready, tools answer
 uvx --from git+https://github.com/svitkovsergey/pobpoe2mcp pob-cli setup
 ```
 
+### Differences by agent
+
+- **Build page**: always a local interactive `index.html`. Claude also publishes it as a private artifact if it has an artifact tool.
+- **[Environment variables](#path-of-building-version)**:
+  - Claude Code plugin: the `env` object of `settings.json`
+  - Codex: `[mcp_servers.pob.env]` in `config.toml`
+  - Other clients: the `env` object of the server entry, for example `"env": {"POB_DIR": "D:/pob2"}`
+
 ### Update
 
-- Plugin: `/plugin marketplace update pobpoe2mcp`, then **Update now** for the plugin in `/plugin`. It updates when the version changes, not on every commit.
-- Server only: restart the client. With a tag, change the tag.
+- **Claude Code plugin**: `/plugin marketplace update pobpoe2mcp`, then **Update now** for the plugin in `/plugin`, then restart Claude Code. It updates when the version changes, not on every commit.
+- **Codex and others**: change the tag if you set one, copy the skill again and restart the client.
 
 ## Features
 
 - 26 tools: passive tree, gems, items, config, stats, node power, weapon sets, rotations, comparison of variants, tree search, import and export.
-- Includes a Claude Code skill that plans a complete build, from meta research to import codes.
+- Includes an agent skill that plans a complete build, from meta research to import codes.
 - Downloads and verifies Path of Building on first use.
 - Calculates the average DPS of a rotation for skills with several parts; a Cyclone profile is included.
 - Fills gaps in PoB's PoE2 1.0 data in memory, without changing PoB's files.
@@ -59,7 +98,7 @@ The default is release **v0.26.0** (PoE2 1.0.0 Hotfix 9), the only one this proj
 
 `pob-cli setup` also takes `--version X.Y.Z`, and `--archive FILE.zip` for an archive of that version you already have. This only prepares the release; set `POB_VERSION` to use it.
 
-Set variables in the `env` object of the server entry, for example `"env": {"POB_DIR": "D:/pob2"}`. With the plugin, set them in the `env` object of Claude Code's `settings.json`.
+Environment variables ([where to set them](#differences-by-agent)):
 
 | Variable | Meaning | Default |
 |---|---|---|
@@ -109,11 +148,9 @@ pob-cli run step.json --build my.xml --save my.xml
 
 ## Skill
 
-```
-/pobpoe2mcp:poe2-build 'Duelist' 'Cyclone'
-```
+Call it as shown under [Install](#install), or ask for a PoE2 build in plain words.
 
-The skill researches the current meta and patch, measures every choice in PoB, audits the result and delivers layouts for each level stage, three gear sets and import codes. [A Cyclone Duelist](skills/poe2-build/references/example-cyclone-duelist.md) is a complete example.
+The skill researches the current meta and patch, measures every choice in PoB, audits the result and delivers layouts for each level stage, three gear sets, import codes and a build page. [A Cyclone Duelist](skills/poe2-build/references/example-cyclone-duelist.md) is a complete example.
 
 ## Rotations
 

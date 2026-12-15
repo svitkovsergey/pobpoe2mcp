@@ -4,9 +4,9 @@ PoB calculates each stat set of a skill (a slam, its aftershock, a wave) with th
 
 Use it if the skill has more than one stat set that matters, a timed empowerment, or a preparation that costs time.
 
-The server's [docs/rotation.md](../../../docs/rotation.md) defines every field, the arguments and the result. Read it before writing a profile. This file covers how to fill a profile in and how to check it.
+The server's [docs/rotation.md](https://github.com/svitkovsergey/pobpoe2mcp/blob/main/docs/rotation.md) defines every field, the arguments and the result. Read it before writing a profile; if the server is a tagged release, read `https://raw.githubusercontent.com/svitkovsergey/pobpoe2mcp/v<serverVersion>/docs/rotation.md` instead. This file covers how to fill a profile in and how to check it.
 
-For Cyclone use the built-in profile `cyclone`. Its scenarios assume a Duelist with War Banner; [docs/rotation.md](../../../docs/rotation.md#scenarios) lists them. If your build differs, override the values or pass your own profile.
+For Cyclone use the built-in profile `cyclone`. Its scenarios assume a Duelist with War Banner; [docs/rotation.md](https://github.com/svitkovsergey/pobpoe2mcp/blob/main/docs/rotation.md#scenarios) lists them. If your build differs, override the values or pass your own profile.
 
 ## Where the numbers come from
 

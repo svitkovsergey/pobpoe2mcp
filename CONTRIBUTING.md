@@ -16,6 +16,7 @@ Changes reach `main` only through a branch and a pull request: branch → pull r
 
 - The summary becomes the changelog entry. If numbers change, say which and how: `feat(server): count Attrition on bosses, +9% boss average`.
 - Changes to the skill always use `fix(skill)` or `feat(skill)`: the plugin updates only when the version changes.
+- Keep the skill agent-neutral: no client variables such as `${CLAUDE_PLUGIN_ROOT}` or `$ARGUMENTS` in `SKILL.md`; where agents differ, add a short conditional note.
 
 ## Releasing
 
