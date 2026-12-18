@@ -142,4 +142,6 @@ PoB 0.26.0 does not calculate these effects; account for them with `extra_more`:
 - Overchannel, Medved's Felling, Bloodthirst, Wind Blades, Vampirism and the damage of Open Wound II.
 - Ancestral Call II on channelled skills.
 
-Also not modelled: Parried, stances, Frenzy Charges from Engage, Blood Loss and the second strike of Bloodied Blade. Expanse gives Cyclone a cooldown in PoB, which makes its DPS meaningless.
+Also not modelled: Parried, stances, Frenzy Charges from Engage, Blood Loss, the second strike of Bloodied Blade and Eviscerate hitting with both weapons when dual wielding (PoB alternates the hands). Expanse gives Cyclone a cooldown in PoB, which makes its DPS meaningless.
+
+PoB 0.26.0 predates PoE2 1.0.0c and lacks its unique, gem quality and skill fixes. Among them: Forge of the Molten One with its Flare and Eruption, Tempest of the Snowy Peaks and Conduit of the Stormy Seas are not Melee skills in PoB (the three are not Hit skills either), so Melee modifiers and supports do not apply to them, and Sand Disk supports cannot support Sand of the Dunes.
