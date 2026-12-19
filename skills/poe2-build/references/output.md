@@ -68,12 +68,24 @@ For each skill gem of the final build, `final_95.md` and the page give its suppo
 
 `leveling.md` should fit on one page. Use the [tested route](progression.md) and stop at the first full build. Keep detailed measurements in the log:
 
-- what to level with, and when to switch to the main skill;
+- the **Leveling** section below;
+- key non-unique items, with their level;
 - ordinary point ranges by act, the first useful branches in order, attribute choices and any refunds;
-- early links that work on basic gear and when to add the next support;
 - when to take the ascendancy, and the order of its nodes;
-- key items and levelling uniques, with their level;
 - permanent campaign choices: where, and what to take.
+
+**Leveling** ([how to fill it](leveling-section.md)). The build page shows the same tables under Progression.
+
+| Levels | Skill gems | Supports, in socketing order | Why |
+|---|---|---|---|
+| 1–`<N>` | `<leveling skill>` | `<support A>`, `<support B>` from `<level>` | `<clear +X% against <alternative>>` |
+| `<N+1>`–`<first full build>` | `<main skill>` | `<support C>`, `<support A>`, `<support D>` | `<the switch: main skill +X% clear at <N>>` |
+
+| Unique (required level) | Slot | Use in levels | Price, league, date | What it gives here |
+|---|---|---|---|---|
+| `<unique> (<level>)` | `<slot>` | `<level range>` | `<≤ 10 ex, league, date>` | `<clear +X% against a level <N> rare>` |
+
+If no unique qualifies: "No budget unique is verified for this build."
 
 ## Unique items (`uniques.md`)
 

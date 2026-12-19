@@ -38,6 +38,9 @@ Try to prove the result wrong. Fix what you find, measure again, and write the f
 - [ ] Campaign rewards are set explicitly: every choice is made, and no stage has a reward from later.
 - [ ] Every item line and every important passive has an effect in PoB, or is listed as manual. This includes penalties.
 
+**Leveling**
+- [ ] Every gem, support and unique of the [Leveling section](leveling-section.md) is usable from the first level of its row, or from the level written next to it; the support order and each "Why" come from `measurements.md`; each unique has a looked-up price within the cap, with league and date. Drop a row that fails.
+
 **Survival**
 - [ ] Balance over a whole cycle: leech + regeneration − cost of the skill − cost of the setup. State the share of the leech that can be lost before the balance turns negative; PoB already applies the leech resistance of monsters by level.
 - [ ] Resistances are capped without flasks and charms.
