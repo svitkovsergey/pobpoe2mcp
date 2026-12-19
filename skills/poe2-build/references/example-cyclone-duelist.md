@@ -2,6 +2,8 @@
 
 A complete run in the order of the workflow, shortened to inputs, decisions and numbers. State of the run: Path of Exile 2 1.0.0 Hotfix 9, PoB-PoE2 v0.26.0, tree `1_0`, December 2026. Look up the current versions for your own run. `final_95` has a sword that only the best ladder characters own; by the current rules it would be a variant ([section 6](#6-results)).
 
+Tags such as **(assumption)** mark claims that rest on a limit; [audit.md](audit.md#verified-claims) has the legend.
+
 ## 1. Input
 
 > Duelist, Cyclone. Standard league. Damage first, then speed, then survivability.
@@ -87,7 +89,7 @@ The consensus build with gear of the same quality was the baseline. The decision
 
 These factors come from the preceding PoB release and cannot be multiplied with the numbers below.
 
-- **Master at Arms.** Knight was about 11% weaker in PoB. With an estimate for an aura that PoB misses it is about 2% stronger, but it loses 232 Life and the third weapon set.
+- **Master at Arms.** Knight was about 11% weaker in PoB. With the aura that PoB misses added **(estimate)**, it is about 2% stronger, but it loses 232 Life and the third weapon set.
 - **No second banner.** The patch allows one banner of each type. Defiance Banner adds 16.5% EHP while it stands and lifts the maximum hit to 5,148, but no damage, and needs 30 Spirit with 18 free. Dropping Herald of Blood for it costs 4.0% on the boss.
 - **Runes in the sword.** Perfect Iron Rune and Farrul's Rune of the Hunt: +15.3% together.
 - **Last five passives.** Overwhelming Strike with its path, and Attack Damage: +12.6% on the boss.
@@ -145,7 +147,7 @@ The audit removed 40% of the first result. That is why it is part of the workflo
 | `final_95_ceiling` | 1,133,125 | – | – | – | 3,925 | 21,247 | 5,073 | 75/75/75/67 | 131% | 1,095 / 30 |
 | `final_95_uniques` | 780,937 | – | – | – | 3,507 | 16,166 | 4,520 | 75/75/75/48 | 131% | 661 / 27 |
 
-Sword DPS is without runes. Long fight, clear and pessimistic averages are shown for `final_95`, the only build shipped with this example. `stage_60` is the state right after the campaign: rares and Blood Price. Its first upgrade is Berek's Grip, or Wake of Destruction before it. The jump from 60 to 75 is mostly that ring and the better sword. EHP falls from 75 to 80 because the enemy changes from Boss to Pinnacle. The maximum hit of `final_95` is 2% short of the target of 5,000.
+Sword DPS is without runes. Long fight, clear and pessimistic averages are shown for `final_95`, the only build shipped with this example. `stage_60` is the state right after the campaign: rares and Blood Price. Its first upgrade is Berek's Grip, or Wake of Destruction before it. EHP falls from 75 to 80 because the enemy changes from Boss to Pinnacle. The maximum hit of `final_95` is 2% short of the target of 5,000.
 
 **Is the sword available?** Compare its physical DPS with the swords of the ladder: of 30 characters at level 88 and above, 1 has 661 or more and 9 have about 503 or more. By the [availability rule](calculation.md#gear-sets), the main build would take a sword of about 503, and `final_95` would be a variant next to it. That build was not measured here. Without the Shocked Ground and Shock of Berek's Grip the boss average falls to about 477,000.
 
@@ -182,7 +184,7 @@ Together they raise EHP by about 5%; damage does not change.
 | 22–30 | Cyclone | Rending Dash, Bloodied Blade, Cyclone | Two-handed sword |
 | 31–60 | Cyclone | Engage, Gladiator's Prowess, swap, Cyclone | Two-handed sword; two one-handed swords in weapon set 2 |
 
-Passives follow the tree of `stage_60` from the start, so nothing is refunded. Uniques on the way: Greentusk from level 10, Wake of Destruction from 16, Ryslatha's Coil from 31.
+Passives follow the tree of `stage_60` from the start, so nothing is refunded. Uniques on the way, by the stages in [section 7](#7-unique-items): Wake of Destruction for 22–60, Greentusk and Ryslatha's Coil from 31.
 
 ## 7. Unique items
 
@@ -192,7 +194,7 @@ All 285 uniques in PoB for eight slots were tested on `final_95`. "Worn" is the 
 |---|---|---|---|---|---|---|---|
 | Belt | Ryslatha's Coil (31) | 3% | Raises maximum Physical Attack Damage, which helps the waves and the strongest Bleeding | +25.1% boss; Fire 58, Lightning 50, EHP −21% | From 31, best from 80 | **Best upgrade** | Resistance runes in boots and body armour |
 | Boots | Wake of Destruction (16) | 41% | Shocked Ground | +44.9% at 60; speed −5 to −14 points | 22–60 | Until Berek's Grip | Cold runes in body armour and gloves |
-| Ring | Berek's Grip (42) | 4% | Cyclone always counts as being on Shocked Ground. PoB does not parse the line; set by config **(estimate)** | +27%, +38% at 60 | From 60 | **Required** | Not needed |
+| Ring | Berek's Grip (42) | 4% | Cyclone always counts as being on Shocked Ground. PoB does not parse the line; set by config **(assumption)** | +27%, +38% at 60 | From 60 | **Required** | Not needed |
 | Helmet | Blood Price (51) | 22% | Blood Magic: skills cost Life | 0% damage, about −5% EHP and −14 Chaos | From 60 | **Required**: the build pays skill costs with Life | Chaos on body armour |
 | Weapon set 2 | Greentusk (10) | 64% | Engage applies Parried on hit, so Parry is not needed | +0.9% | From 31 | **At least one** | Not needed |
 | Belt | Mageblood (55) | 0.3% | Four permanent flask effects | +11.7%, EHP +14%, Life −276 | From 90 | Good, more defensive | Not needed |
@@ -203,7 +205,7 @@ All 285 uniques in PoB for eight slots were tested on `final_95`. "Worn" is the 
 
 ## 8. What PoB does not calculate
 
-Berek's Grip's ground line, Parried, Bait and Switch, Blood Loss, the Spirit cost of Blood of the Arena (assumed 30), and Glory.
+Berek's Grip's ground line, Parried, Bait and Switch, Blood Loss, the Spirit cost of Blood of the Arena (30 **(assumption)**), and Glory.
 
 In the PoB app the files open with the same gear, tree, Life, EHP and resistances. Cyclone appears as three separate stat sets there, without rotation, without damage from Shocked Ground and without the Melee and Area bonuses.
 

@@ -16,7 +16,7 @@ No option changes damage directly. "Zone" is the area level at which the reward 
 | 4 | Ngamahu's Test (47) | +5 Strength / +5% Fire Resistance | Same; Strength also gives Life |
 | 4 | Goddess of Justice, Abandoned Prison (46) | 30% Life recovery from flasks / 30% Mana recovery from flasks | Follow the resource that pays for skills |
 
-**Changing a choice.** Two 1.0 guides and a news site that refers to a GGG post say every choice can be changed on the passive tree screen (icon in the ring around the class portrait). The official patch notes do not mention it, and no source names a price. Treat it as likely, not confirmed.
+**Changing a choice.** Two 1.0 guides and a news site that refers to a GGG post say every choice can be changed on the passive tree screen (icon in the ring around the class portrait). The official patch notes do not mention it, and no source names a price. Not confirmed; if a decision depends on it, list it as an in-game check.
 
 ## Fixed rewards
 

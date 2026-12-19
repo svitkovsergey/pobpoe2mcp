@@ -84,3 +84,32 @@ Fix confirmed findings once and measure again. Write the result into `measuremen
 
    Replace the `profile` object with the full contents of `profile.json`. Cover all builds and profiles. Run it from the build folder with the command in SKILL.md, and compare each number with the tables. Keep the script with the build, so that the calculation can be repeated after the next patch.
 3. **Tables.** Fill the tables of the delivered builds from the verification output, not from notes made along the way.
+
+## Verified claims
+
+The build states only what meta or math supports. Players act on every line, and a guess in careful words reads as advice. A worker who did not write the deliverables runs this gate after the page is built and before the [Last check](output.md#last-check), on the page, the final message and every delivered `.md` file except `research.md` and `measurements.md`, which are the basis and keep their source labels.
+
+| Basis | Supports | Required record | Kept in |
+|---|---|---|---|
+| Meta | What players use and wear, and prices: shares, medians, the best item seen. A share may be the why of a choice that adds no damage, worded as usage ("on 41% of the sample"), never as strength or order | poe.ninja PoE2 or the user's imported characters: filter, sample size, share or count, and date; for prices: league, value, date | `research.md` |
+| Math | Damage, defence, recovery, and every "better", "worse" or "needed" | A PoB measurement through the `pob` tools: what was compared, in which profile, the result; or a formula on PoB values | `measurements.md`, `control_out.json` |
+
+A statement of what a gem, item, passive or rule does is verified if it comes from PoB's data, poe2db or the patch notes of the current patch, with the source in `research.md`; where they disagree, the [ranking in research.md](research.md#part-b-patches-and-pob) decides. Popularity is not proof of strength, and a guide, a player report or memory is no basis: at most a lead to test. Playstyle is stated only as mechanics or numbers: setup seconds, channel, cost per second.
+
+1. List the claims: every recommendation, comparison, reason, number, item, gem or passive suggestion, and every statement about playstyle or mechanics.
+2. Find the row in `measurements.md` or `control_out.json`, or the source in `research.md`, that backs each claim. Check the files, not what a worker reported about them.
+3. Send all unbacked claims worth keeping to the calculation worker in one batch, within the time for repeats in the [limits](calculation.md#limits). Delete what is not backed by then. A new number for a delivered build goes into `control.json`, and the verification runs again. Softer wording is not a third option: a sentence that rates or recommends without a row or source goes, whatever its words (probably, may, seems, worth trying, reportedly) and in any language.
+4. A claim that rests on a limit stays, with one tag in bold parentheses like **(estimate)** right after the claim:
+
+   | Tag | Claim rests on |
+   |---|---|
+   | **(estimate)** | A formula for what PoB does not parse, shown in the files |
+   | **(assumption)** | A manual value, with its measured sensitivity |
+   | **(not calculated)** | An effect PoB does not calculate |
+   | **(thin sample)** | Meta from under about a hundred characters ([research.md](research.md#part-a-the-meta-on-poeninja)) |
+   | **(not verified)** | Meta or patch that could not be read ([SKILL.md](../SKILL.md#3-research)); in `research.md` this is "not confirmed" |
+   | **(check in game)** | What only the game can settle, with what each answer would change; this includes a bug known only from forum reports |
+
+   Every such claim carries its tag, and no tag stands in for a check that the limits still allowed.
+
+The page carries the decisions and the comparisons of [Reasons](output.md#reasons), and cites nothing outside its Sources section; the basis stays in the files above. Name what the gate deleted in the final message, one line each, not on the page.

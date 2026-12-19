@@ -17,7 +17,7 @@ Put everything into `builds/<class>-<skill>/` in the user's project, or where th
 
 `95` stands for the final level ([SKILL.md](../SKILL.md#1-input)).
 
-Mark every number by origin: PoB, formula on PoB values, or manual estimate. Write for a player who wants to understand the build, not only copy it. Be brief: cut what carries no decision, number or reason.
+Mark every number that PoB did not produce with its [limit tag](audit.md#verified-claims). Write for a player who wants to understand the build, not only copy it. Be brief: cut what carries no decision, number or reason.
 
 ## Reasons
 
@@ -51,7 +51,8 @@ For each skill gem of the final build, `final_95.md` and the page give its suppo
 4. All manual assumptions: value, reason, sensitivity.
 5. Permanent campaign choices: act, quest, what to take, one measured number; what PoB does not model.
 6. In-game checks: what to test, and what each answer would change.
-7. Index, and the command that repeats the verification.
+7. Legend of the limit tags.
+8. Index, and the command that repeats the verification.
 
 ## Layouts (`final_95.md`, `stage_<level>.md`)
 
@@ -101,7 +102,7 @@ One self-contained, interactive HTML file, `index.html` in the build folder, for
 9. **Import codes** with copy buttons.
 10. **Sources**: links with game, patch and date.
 
-Put the comparison from [Reasons](#reasons) next to each choice in sections 3 to 6.
+Put the comparison from [Reasons](#reasons) next to each choice in sections 3 to 6. Show the [limit tags](audit.md#verified-claims) as small muted labels, with one legend in section 8.
 
 Keep these in the `.md` files; the page neither retells them nor refers to them:
 
@@ -122,6 +123,7 @@ For a visual guide, embed available icons and a zoomable tree with node details.
 
 ## Last check
 
+- The [verified-claims gate](audit.md#verified-claims) has passed.
 - Every number of a delivered build matches the verification output; every comparison matches `measurements.md`.
 - The page contains nothing from the list of what to keep out.
 - All links open and lead to PoE2 pages.
