@@ -2,6 +2,20 @@
 
 <!-- version list -->
 
+## v0.4.0 (2026-12-19)
+
+### Features
+
+- **skill**: Leveling section
+  ([`ecce37f`](https://github.com/svitkovsergey/pobpoe2mcp/commit/ecce37f277669b90a9c16b38b4978c43462d0345))
+
+- **skill**: Support priority per gem
+  ([`aae4987`](https://github.com/svitkovsergey/pobpoe2mcp/commit/aae49875ab14091c463f3c801614aa494596055c))
+
+- **skill**: Verified-claims gate
+  ([`6d88a0c`](https://github.com/svitkovsergey/pobpoe2mcp/commit/6d88a0c8161b091dd44e9098a41673a625adcce3))
+
+
 ## v0.3.1 (2026-12-15)
 
 ### Bug Fixes
