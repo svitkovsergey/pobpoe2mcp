@@ -10,6 +10,7 @@ Output: `research.md` in the build folder. Mark where each statement comes from:
 | Game data | `https://poe2db.tw/us/<Name>` | The host is `poe2db.tw`; `poedb.tw` is PoE1. In names a space is `_` and apostrophes are dropped |
 | Patch notes | `https://pathofexile2.com/community/patch-notes`; each one is at `/community/post/<id>` | The title names Path of Exile 2 or a PoE2 version |
 | PoB | `https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases` | The repository name ends in `-PoE2` |
+| Unique prices | `https://poe.ninja/poe2/economy/<league>/<category>`, such as `unique-armours`, `unique-weapons`, `unique-accessories` | The path has `/poe2/` and the league is the build's. Show values in Exalted Orbs (toolbar); the table also gives the required level and the number of listings |
 | Guides | Any site | The page says PoE2 and the patch. Otherwise drop it |
 
 Signs of PoE1: versions 3.x, coloured or linked gear sockets, "Awakened" supports, utility flasks, a class or ascendancy that is not in `classes` of `engine_info`.
@@ -88,6 +89,7 @@ End the file with:
 - defensive targets;
 - weaknesses to fix;
 - contradictions to settle in PoB;
+- leveling skills and uniques that the guides name;
 - sources with game, patch and date.
 
 Set the targets above the ladder's median and below its best. Capped elemental resistances come first, then Life or Energy Shield, EHP, maximum physical hit, Chaos Resistance, movement speed, and recovery that covers the costs of the skills.
