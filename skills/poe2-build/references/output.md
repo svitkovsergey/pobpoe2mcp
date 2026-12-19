@@ -17,7 +17,7 @@ Put everything into `builds/<class>-<skill>/` in the user's project, or where th
 
 `95` stands for the final level ([SKILL.md](../SKILL.md#1-input)).
 
-Mark every number that PoB did not produce with its [limit tag](audit.md#verified-claims). Write for a player who wants to understand the build, not only copy it. Be brief: cut what carries no decision, number or reason.
+Mark every number that rests on a limit with its [limit tag](audit.md#verified-claims). Write for a player who wants to understand the build, not only copy it. Be brief: cut what carries no decision, number or reason.
 
 ## Reasons
 
