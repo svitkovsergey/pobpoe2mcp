@@ -122,6 +122,7 @@ Read [references/output.md](references/output.md) for files, sections and the bu
 
 - [ ] a summary with versions, sources, main table, all assumptions with their sensitivity, and what still needs checking in the game
 - [ ] `.md`, `.xml` and `.pob.txt` for every stage, and `.xml` and `.pob.txt` for every gear set; each `.md` explains "How it works" and "Why"
+- [ ] for every skill gem of the final build, its supports in [socketing order](references/output.md#support-order), each with a why
 - [ ] a short campaign plan with a connected allocation order, usable early links and any refunds
 - [ ] a measurement log, and the results of both reviews
 - [ ] unique item recommendations, measured against a rare in the same slot

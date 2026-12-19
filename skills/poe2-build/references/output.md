@@ -32,6 +32,17 @@ The format:
 
 > **Heavy Swing.** Instead of it: Brutality II −2.2%, Rapid Attacks II −9.9%. Rageforged II shows +11.1%, but spends the Rage that the build counts on.
 
+## Support order
+
+For each skill gem of the final build, `final_95.md` and the page give its supports in the [order to socket them](calculation.md#support-order), each with a why of one short clause with one number. In `final_95.md` name the method once below the table; on the page the wording of the rows is enough. The comparison with alternatives from [Reasons](#reasons) stays next to it.
+
+| Order | Support | Why |
+|---|---|---|
+| 1 | `<support>` | Enables `<mechanic>`; without it `<measured number>` |
+| 2 | `<support>` | +`<x>`% boss on top of 1 |
+| 3 | `<support>` | +`<x>`% boss on top of 1–2; for clear take `<support>` (+`<y>`%) |
+| `<n>` | `<support>` | −`<x>`% boss without it (remove one) |
+
 ## README.md
 
 1. The build in a paragraph: where the damage comes from and why this ascendancy.
@@ -46,7 +57,7 @@ The format:
 
 - **Numbers**: all profiles, damage by part, defence, recovery balance.
 - **How it works**: the rotation step by step, and what happens if a step is skipped; weapon sets; each layer of defence; the resources; mechanics without which the build cannot be played.
-- **Setup**: skills with their support gems, Spirit, tree with the order of nodes, ascendancy with its order, items by slot with mods and tiers, runes, flasks, charms.
+- **Setup**: skills with their support gems (in `final_95.md` in [socketing order](#support-order); stages list them as socketed), Spirit, tree with the order of nodes, ascendancy with its order, items by slot with mods and tiers, runes, flasks, charms.
 - **Why**: the comparison for each choice (see [Reasons](#reasons)), and where it departs from the ladder. Say if a choice is forced by level, availability or a bug.
 - **Next** (stages only): what changed since the previous stage, and the next upgrades in order of gain for their cost.
 
@@ -81,7 +92,7 @@ One self-contained, interactive HTML file, `index.html` in the build folder, for
 
 1. **Header**: boss average as the headline; next to it the long fight average, labelled "for long fights", and the clear and pessimistic boss averages; the assumption that matters most, and one line with the game patch, PoB version, pobpoe2mcp version and date.
 2. **How to play**: the rotation and what must not be skipped.
-3. **Skills** with their support gems, Spirit, weapon sets.
+3. **Skills** with their support gems in the [socketing order](#support-order) of the final build, Spirit, weapon sets.
 4. **Tree and ascendancy** in the order of allocation.
 5. **Items** of the three gear sets by slot, and the upgrade order. Next to the headline: the result without the most expensive item. If there is a second scheme or an expensive variant, one comparison table and which to take at which budget.
 6. **Unique items**: what to take and what to skip, one number each.

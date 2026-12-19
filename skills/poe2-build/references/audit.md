@@ -47,6 +47,7 @@ Try to prove the result wrong. Fix what you find, measure again, and write the f
 - [ ] The baseline has items of the same quality and runs through the same profiles.
 - [ ] The product of the chain's factors equals the total.
 - [ ] Old and new numbers come from the same PoB version, data patch and profile.
+- [ ] Every skill gem of the final build has its [support order](calculation.md#support-order).
 
 **Sources**
 - [ ] No PoE1 numbers. Contradictions between poe2db, patch notes and PoB are stated.

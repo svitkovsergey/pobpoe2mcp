@@ -1,6 +1,6 @@
 # Calculation in Path of Building
 
-Contents: [Tools](#tools) · [Traps](#traps) · [Profiles](#profiles) · [Baseline](#baseline) · [Optimisation](#optimisation) · [Limits](#limits) · [Campaign choices](#campaign-choices) · [Gear sets](#gear-sets) · [Uniques](#uniques) · [Stages](#stages)
+Contents: [Tools](#tools) · [Traps](#traps) · [Profiles](#profiles) · [Baseline](#baseline) · [Optimisation](#optimisation) · [Support order](#support-order) · [Limits](#limits) · [Campaign choices](#campaign-choices) · [Gear sets](#gear-sets) · [Uniques](#uniques) · [Stages](#stages)
 
 ## Tools
 
@@ -109,6 +109,20 @@ Search the tree after all other damage choices. Gear, runes and campaign choices
 Then compare each choice with its two or three closest alternatives on the final tree, in the boss profile; [output.md](output.md#reasons) needs these numbers. Change a decision if the order changed: the best support depends on the weapon, and the best anoint on the passives you took.
 
 Finish with a chain from the baseline to the final build: swap in the items, support gems, Spirit skills and tree one after another. The product of the factors must equal the total.
+
+### Support order
+
+A player whose gem has fewer support sockets than the build uses needs to know which support to socket first. Measure the order for every skill gem of the realistic final build after the chain and before the audit, and log each step in `measurements.md`. The work counts toward the time limit for other comparisons ([Limits](#limits)).
+
+`compare_variants` applies each variant to the full loaded build, so build every step from removals, and do not strip supports with `set_skills` ([Traps](#traps)). Pass `group` for a gem outside the main socket group.
+
+1. **Enablers first.** A support without which the build's mechanic does not work goes first. Several of them are ordered among themselves by step 2.
+2. **Add one at a time.** The step's base is a variant that removes every support not yet chosen; each candidate variant removes all of them except the candidate. Gain = candidate ÷ step base − 1. Keep the best and repeat with the rest; the last one needs no call.
+3. **What to measure.** For a gem whose damage counts in the boss average, measure boss and clear in the same calls (`profile` with both `scenarios`) and order by boss; where clear picks another support at a step, name the swap for mapping. For another gem, call without `profile` and set `rank_stat` to the output the gem exists for, such as `FullDPS`, `SpiritUnreserved` or movement speed; take exact keys from `get_stats(preset="all")`. If no PoB output moves, list the gem's supports without an order and tag them **(not calculated)**.
+4. **Recovery.** Put the outputs of the recovery balance into `stats` of each call. A support that pays for the skill goes in at the first step where the balance turns negative; run the remaining steps with it in the base.
+5. **Time.** If the time limit is reached, order the remaining gems by one call that removes each support from the full set, and label those rows. It is cheaper but can rank differently, because supports interact: one that multiplies what another adds looks weak alone and strong in the full set.
+
+Every position needs a number from these measurements. A ladder share may stand next to a why as a dated usage statement, never instead of a measurement that PoB can make. A support that moves no output that PoB calculates for it has no place in the set: replace it with the next one from step 2 of the [optimisation](#optimisation), at most once per gem, then redo its [comparison](output.md#reasons) and the chain.
 
 ### Limits
 
