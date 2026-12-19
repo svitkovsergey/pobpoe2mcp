@@ -74,4 +74,4 @@ Pass the profile as an object in the argument `profile`; users cannot add files 
 
 ## If it cannot be modelled
 
-Some mechanics do not fit: chains that depend on the enemy's position, resources that PoB does not spend, triggers without a known rate. Say "PoB does not calculate this", leave it out of the headline, and give an estimated range with the formula. A guess must not look like a measurement.
+Some mechanics do not fit: chains that depend on the enemy's position, resources that PoB does not spend, triggers without a known rate. Tag it **(not calculated)**, leave it out of the headline, and give an estimated range with the formula. A guess must not look like a measurement.

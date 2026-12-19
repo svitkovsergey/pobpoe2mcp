@@ -16,7 +16,7 @@ Signs of PoE1: versions 3.x, coloured or linked gear sockets, "Awakened" support
 
 poe.ninja and the patch notes page are drawn by JavaScript. An empty or title-only fetch result does not mean that there is no data; open the page in a browser tool. Major patch notes are long and partly collapsed: expand everything, save the text to a file and search it. If a site refuses automated reading, for example with a challenge page such as "Just a moment...", use another source. A browser tool that loads the page normally is not a workaround.
 
-If the ladder cannot be read, invite the user to share a saved selection or imports and continue with patch-matched guides. Label missing shares, medians, prices and real weapon examples as unverified. Use provisional defensive targets and state how you chose them.
+If the ladder cannot be read, invite the user to share a saved selection or imports and take patch-matched guides as candidates to measure, not as evidence. Tag missing shares, medians, prices and real weapon examples **(not verified)**. Use provisional defensive targets and state how you chose them.
 
 ## Comparing a supplied guide
 

@@ -21,6 +21,7 @@ The session that runs this skill is the orchestrator. It talks to the user, chec
 | Calculation (sections 4 and 5) | One, the only user of the engine from the baseline to the verification | Builds, `baseline.xml`, `profile.json`, `measurements.md`, `control.json` |
 | Review of the calculation | One that did not calculate | Findings; the calculation worker fixes them |
 | Layouts and build page (section 6) | One, after the verification | `.md` files, `index.html` |
+| Verified-claims gate (section 6) | One that did not write the deliverables | Claims kept, tagged or deleted; unbacked claims for the calculation worker |
 
 Use what the environment offers, in this order:
 
@@ -129,6 +130,8 @@ Read [references/output.md](references/output.md) for files, sections and the bu
 - [ ] permanent campaign choices: act, quest, what to take, one measured number
 - [ ] a plain list, in the `.md` files, of what PoB does not calculate, and what the user will see differently in the PoB app
 - [ ] a short build page: final decisions, final numbers, a short measured comparison for each choice, import codes and sources. It is always a local `index.html`; if you are Claude and have an artifact tool, also publish it as a private artifact
+
+**Verified claims only.** Before delivering, pass the [verified-claims gate](references/audit.md#verified-claims).
 
 In the final message give the boss, long fight, clear and pessimistic numbers of the realistic set together, the biggest assumption behind them, the page (the artifact link, otherwise the absolute path of `index.html`), and where the files are.
 
