@@ -23,9 +23,17 @@ Required for each stage and gear set before its code is exported, and for each c
 
 ```python
 # skill_dir is the directory containing SKILL.md.
+import json
 check = (skill_dir / "scripts/check_route.lua").read_text(encoding="utf-8")
 calls.append({"id": "final_95", "tool": "load_build", "args": {"pob_code": code}})
 calls.append({"id": "final_95 tree", "tool": "eval_lua", "args": {"code": check}})
+# one-line reasons for skills with empty sockets, as in final_95.md
+reasons = {"Blood of the Arena": "the ladder leaves it empty (top support 2%)"}
+sockets = 5  # fewer for a stage whose gems have fewer sockets
+supports = (skill_dir / "scripts/check_supports.lua").read_text(encoding="utf-8")
+lua = lambda text: json.dumps(text, ensure_ascii=False)  # a one-line JSON string is a Lua string
+prefix = "local reasons = {" + ",".join(f"[{lua(k)}] = {lua(v)}" for k, v in reasons.items()) + f"}}\nlocal sockets = {sockets}\n"
+calls.append({"id": "final_95 supports", "tool": "eval_lua", "args": {"code": prefix + supports}})
 ```
 
 To check the order of a route too, prepend the ordered IDs:

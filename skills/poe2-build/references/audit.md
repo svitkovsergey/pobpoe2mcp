@@ -50,7 +50,7 @@ Try to prove the result wrong. Fix what you find, measure again, and write the f
 - [ ] The baseline has items of the same quality and runs through the same profiles.
 - [ ] The product of the chain's factors equals the total.
 - [ ] Old and new numbers come from the same PoB version, data patch and profile.
-- [ ] Every skill gem of the final build has its [support order](calculation.md#support-order).
+- [ ] Every skill of the final build, ascendancy, Spirit and triggered skills included, has its [support order](calculation.md#support-order) or a reason for each empty socket.
 
 **Sources**
 - [ ] No PoE1 numbers. Contradictions between poe2db, patch notes and PoB are stated.
@@ -85,7 +85,7 @@ Fix confirmed findings once and measure again. Write the result into `measuremen
    ]
    ```
 
-   Replace the `profile` object with the full contents of `profile.json`. Cover all builds and profiles. Run it from the build folder with the command in SKILL.md, and compare each number with the tables. Keep the script with the build, so that the calculation can be repeated after the next patch.
+   Replace the `profile` object with the full contents of `profile.json`. Cover all builds and profiles, and add the two checks of every export ([how](progression.md#check-every-tree)). Run it from the build folder with the command in SKILL.md, and compare each number with the tables. Keep the script with the build, so that the calculation can be repeated after the next patch.
 3. **Tables.** Fill the tables of the delivered builds from the verification output, not from notes made along the way.
 
 ## Verified claims
@@ -94,7 +94,7 @@ The build states only what meta or math supports. Players act on every line, and
 
 | Basis | Supports | Required record | Kept in |
 |---|---|---|---|
-| Meta | What players use and wear, and prices: shares, medians, the best item seen. A share may be the why of a choice that adds no damage, worded as usage ("on 41% of the sample"), never as strength or order | poe.ninja PoE2 or the user's imported characters: filter, sample size, share or count, and date; for prices: league, value, date | `research.md` |
+| Meta | What players use and wear, and prices: shares, medians, the best item seen. A share may be the why of a choice that adds no damage or that PoB cannot measure, worded as usage ("on 41% of the sample"), never as strength; a ladder order of supports is an order of usage | poe.ninja PoE2 or the user's imported characters: filter, sample size, share or count, and date; for prices: league, value, date | `research.md` |
 | Math | Damage, defence, recovery, and every "better", "worse" or "needed" | A PoB measurement through the `pob` tools: what was compared, in which profile, the result; or a formula on PoB values | `measurements.md`, `control_out.json` |
 
 A statement of what a gem, item, passive or rule does is verified if it comes from PoB's data, poe2db or the patch notes of the current patch, with the source in `research.md`; where they disagree, the [ranking in research.md](research.md#part-b-patches-and-pob) decides. Popularity is not proof of strength, and a guide, a player report or memory is no basis: at most a lead to test. Playstyle is stated only as mechanics or numbers: setup seconds, channel, cost per second.
@@ -109,9 +109,10 @@ A statement of what a gem, item, passive or rule does is verified if it comes fr
    | **(estimate)** | A formula for what PoB does not parse, shown in the files |
    | **(assumption)** | A manual value, with its measured sensitivity |
    | **(not calculated)** | An effect PoB does not calculate |
+   | **(ladder)** | A support PoB cannot measure, chosen by its share in the meta sample ([Support order](calculation.md#support-order)) |
    | **(thin sample)** | Meta from under about a hundred characters ([research.md](research.md#part-a-the-meta-on-poeninja)) |
    | **(not verified)** | Meta or patch that could not be read ([SKILL.md](../SKILL.md#3-research)); in `research.md` this is "not confirmed" |
-   | **(check in game)** | What only the game can settle, with what each answer would change; this includes a bug known only from forum reports |
+   | **(check in game)** | What only the game can settle, with what each answer would change; this includes a bug known only from forum reports and a support chosen from the gem text |
 
    Every such claim carries its tag, and no tag stands in for a check that the limits still allowed.
 

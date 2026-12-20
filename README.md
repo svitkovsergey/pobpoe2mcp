@@ -194,6 +194,7 @@ uv run python tests/cyclone_checks.py
 uv run python tests/skill_checks.py
 uv run python tests/search_checks.py
 uv run python tests/progression_checks.py
+uv run python tests/support_checks.py
 uv run python tests/tree_checks.py
 ```
 

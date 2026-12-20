@@ -33,7 +33,8 @@ Read the visible instructions and any embedded character, tree and stage data. F
 2. Record the date you read the page, the snapshot label ("Day N"), the sample size, and the highest levels reached. In a young league also look at high levels only (`&min-level=88`): shares can change a lot. With fewer than about a hundred characters for the filter, say that the sample is thin and widen it: another league of the same patch, or the skill across classes.
 3. Collect:
    - share of the skill in the class, and the split by ascendancy;
-   - support gems of the skill with their shares; setup and movement skills; Spirit skills; weapon types; keystones; ascendancy notables; anoints; jewels; uniques with their shares;
+   - support gems of the skill with their shares, and those of every other skill the build may use, Spirit and ascendancy skills included: add the skill to the filter (`&skills=Cyclone%2CBlood+of+the+Arena`) and read the panel `<SKILL> LINKED GEMS` in the sidebar. Keep the class, ascendancy, main skill and level filter of the sample. Shares are of the filtered sample; a skill that the site lists under Main skills also narrows the sample, so note its count. Record the date;
+   - setup and movement skills; Spirit skills; weapon types; keystones; ascendancy notables; anoints; jewels; uniques with their shares;
    - median Life or Energy Shield, EHP, resistances and movement speed of the top 100 by level, and the best values in the sample. Resistances, speed and maximum hit are hidden until you switch them on under Columns;
    - the best weapon that someone actually wears; open 10 to 15 characters from the top by DPS. It limits what "realistic" may mean later.
 
@@ -89,6 +90,7 @@ End the file with:
 - defensive targets;
 - weaknesses to fix;
 - contradictions to settle in PoB;
+- supports with shares for each skill that PoB may not calculate;
 - leveling skills and uniques that the guides name;
 - sources with game, patch and date.
 

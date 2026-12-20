@@ -27,6 +27,7 @@ Every choice carries a short comparison next to it, in the layouts and on the pa
 - Outcome only: no order of tests, no intermediate states, no "first we tried".
 - Every number comes from `measurements.md` and can be reproduced on the final build. If an alternative was not measured, leave it out.
 - If a stronger alternative was rejected, say why in a few words.
+- A support chosen by the ladder shows its ladder share and the date instead of a measured gain, with **(ladder)**. If the ladder prefers a different support from the measured one, one line says so.
 
 The format:
 
@@ -34,7 +35,7 @@ The format:
 
 ## Support order
 
-For each skill gem of the final build, `final_95.md` and the page give its supports in the [order to socket them](calculation.md#support-order), each with a why of one short clause with one number. In `final_95.md` name the method once below the table; on the page the wording of the rows is enough. The comparison with alternatives from [Reasons](#reasons) stays next to it.
+For each skill of the final build, ascendancy, Spirit and triggered skills included, `final_95.md` and the page give its supports in the [order to socket them](calculation.md#support-order), each with a why of one short clause with one number. In `final_95.md` name the method once below the table; on the page the wording of the rows is enough. The comparison with alternatives from [Reasons](#reasons) stays next to it.
 
 | Order | Support | Why |
 |---|---|---|
@@ -42,6 +43,8 @@ For each skill gem of the final build, `final_95.md` and the page give its suppo
 | 2 | `<support>` | +`<x>`% boss on top of 1 |
 | 3 | `<support>` | +`<x>`% boss on top of 1–2; for clear take `<support>` (+`<y>`%) |
 | `<n>` | `<support>` | −`<x>`% boss without it (remove one) |
+| `<n>` | `<support>` | On `<x>`% of `<sample>`, `<date>` **(ladder)** |
+| – | Empty | `<reason>`, such as "the ladder leaves it empty (top support 2%)" |
 
 ## README.md
 
