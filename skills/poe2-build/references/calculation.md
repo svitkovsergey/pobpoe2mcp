@@ -113,17 +113,25 @@ Finish with a chain from the baseline to the final build: swap in the items, sup
 
 ### Support order
 
-A player whose gem has fewer support sockets than the build uses needs to know which support to socket first. Measure the order for every skill gem of the realistic final build after the chain and before the audit, and log each step in `measurements.md`. The work counts toward the time limit for other comparisons ([Limits](#limits)).
+A player whose gem has fewer support sockets than the build uses needs to know which support to socket first. Measure the order for every skill of the realistic final build, ascendancy, Spirit and triggered skills included, after the chain and before the audit, and log each step in `measurements.md`. The work counts toward the time limit for other comparisons ([Limits](#limits)).
 
 `compare_variants` applies each variant to the full loaded build, so build every step from removals, and do not strip supports with `set_skills` ([Traps](#traps)). Pass `group` for a gem outside the main socket group.
 
 1. **Enablers first.** A support without which the build's mechanic does not work goes first. Several of them are ordered among themselves by step 2.
 2. **Add one at a time.** The step's base is a variant that removes every support not yet chosen; each candidate variant removes all of them except the candidate. Gain = candidate ÷ step base − 1. Keep the best and repeat with the rest; the last one needs no call.
-3. **What to measure.** For a gem whose damage counts in the boss average, measure boss and clear in the same calls (`profile` with both `scenarios`) and order by boss; where clear picks another support at a step, name the swap for mapping. For another gem, call without `profile` and set `rank_stat` to the output the gem exists for, such as `FullDPS`, `SpiritUnreserved` or movement speed; take exact keys from `get_stats(preset="all")`. If no PoB output moves, list the gem's supports without an order and tag them **(not calculated)**.
+3. **What to measure.** For a gem whose damage counts in the boss average, measure boss and clear in the same calls (`profile` with both `scenarios`) and order by boss; where clear picks another support at a step, name the swap for mapping. For another gem, call without `profile` and set `rank_stat` to the output the gem exists for, such as `FullDPS`, `SpiritUnreserved` or movement speed; take exact keys from `get_stats(preset="all")`. If PoB does not calculate the skill or no output moves, take the supports from the ladder (below).
 4. **Recovery.** Put the outputs of the recovery balance into `stats` of each call. A support that pays for the skill goes in at the first step where the balance turns negative; run the remaining steps with it in the base.
 5. **Time.** If the time limit is reached, order the remaining gems by one call that removes each support from the full set, and label those rows. It is cheaper but can rank differently, because supports interact: one that multiplies what another adds looks weak alone and strong in the full set.
 
-Every position needs a number from these measurements. A ladder share may stand next to a why as a dated usage statement, never instead of a measurement that PoB can make. A support that moves no output that PoB calculates for it has no place in the set: replace it with the next one from step 2 of the [optimisation](#optimisation), at most once per gem, then redo its [comparison](output.md#reasons) and the chain.
+**When PoB cannot measure.** For a skill PoB does not calculate, or for sockets left after the supports PoB can measure, take supports in this order:
+
+1. **Ladder.** The supports linked to this skill in the meta sample ([how](research.md#part-a-the-meta-on-poeninja)), highest share first, down to about a tenth of the sample. Tag **(ladder)**.
+2. **Gem text.** If the sample has no data for the skill, choose by the text of the skill and the support, and tag **(check in game)**.
+3. **Empty.** Otherwise leave the socket empty with a reason of a few words, such as "the ladder leaves it empty (top support 2%)".
+
+Every socket needs a measurement or one of these sources. A ladder share never replaces a measurement that PoB can make: if the ladder clearly prefers another support, keep the measured one and note the ladder's choice in one line. A support that moves no PoB output and comes from neither the ladder nor the gem text has no place in the set: replace it with the next one from step 2 of the [optimisation](#optimisation), at most once per gem, then redo its [comparison](output.md#reasons) and the chain.
+
+[check_supports.lua](../scripts/check_supports.lua) fails on an enabled skill with fewer than five supports and no reason; prepend `local reasons = {…}` keyed by skill name, and `local sockets = <n>` for a stage whose gems have fewer sockets. Run it with [check_route.lua](../scripts/check_route.lua) before every export ([how](progression.md#check-every-tree)).
 
 ### Limits
 

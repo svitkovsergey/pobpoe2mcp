@@ -107,10 +107,10 @@ What separates `boss_opening` from `boss`, one step after another, on the [examp
 
 | Step | Average | Factor |
 |---|---|---|
-| `boss` | 752,807 | |
-| Rage 24.4 instead of 30: two jewels give 4 per second | 718,116 | −4.6% |
-| Enemy 10 s in Presence instead of 20 s (Attrition) | 684,429 | −4.7% |
-| `boss_opening` | **684,429** | **−9.1%** |
+| `boss` | 752,853 | |
+| Rage 24.4 instead of 30: two jewels give 4 per second | 722,015 | −4.1% |
+| Enemy 10 s in Presence instead of 20 s (Attrition) | 688,145 | −4.7% |
+| `boss_opening` | **688,145** | **−8.6%** |
 
 Berek's Grip, Pass and Respite put Cyclone on elemental ground. PoB does not read that line, so pass `surface`.
 

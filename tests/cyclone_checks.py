@@ -257,7 +257,7 @@ def main() -> int:
 
         # the example of the skill: its numbers must come out of the box
         t.load_build(pob_code=EXAMPLE.read_text(encoding="utf-8").strip())
-        for scenario, surface, exp in (("boss_opening", "shocked", 684429.0), ("boss", "shocked", 752806.8), ("clear", "shocked", 805975.8), ("pessimistic_boss", None, 320969.3)):
+        for scenario, surface, exp in (("boss_opening", "shocked", 688145.0), ("boss", "shocked", 752853.3), ("clear", "shocked", 806021.8), ("pessimistic_boss", None, 323100.2)):
             got = t.rotation_dps("cyclone", scenario=scenario, surface=surface)["rotationAverageDps"]
             check(f"skill example: {scenario}", abs(got - exp) <= 0.5, f"{got} vs {exp}")
         exported = t.export_code()["code"]
@@ -286,7 +286,7 @@ def main() -> int:
         check("rotation: a long fight restarts Burgeon and has the overhead of every cycle",
               any(e["name"] == "Burgeon II ramp-up" for e in long["assumptions"]["extraMore"]) and long["rotation"]["overhead"] == opening["rotation"]["overhead"],
               str(long["assumptions"]["extraMore"]) + str(long["rotation"]["overhead"]))
-        check("rotation: the Bleeding condition does not change the example", round(t.rotation_dps("cyclone", scenario="boss_opening", surface="shocked", config={"conditionEnemyBleeding": False})["rotationAverageDps"]) == 684429, "")
+        check("rotation: the Bleeding condition does not change the example", round(t.rotation_dps("cyclone", scenario="boss_opening", surface="shocked", config={"conditionEnemyBleeding": False})["rotationAverageDps"]) == 688145, "")
         bleed = t.compare_variants(profile="cyclone", scenarios=["boss_opening"], surface="shocked", variants=[
             {"name": "Bloodletting", "nodes": {"add": [54990]}},
             {"name": "Bloodletting, enemy not Bleeding", "nodes": {"add": [54990]}, "config": {"conditionEnemyBleeding": False}}])

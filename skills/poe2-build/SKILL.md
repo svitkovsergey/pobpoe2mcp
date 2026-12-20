@@ -124,8 +124,8 @@ Read [references/output.md](references/output.md) for files, sections and the bu
 
 - [ ] a summary with versions, sources, main table, all assumptions with their sensitivity, and what still needs checking in the game
 - [ ] `.md`, `.xml` and `.pob.txt` for every stage, and `.xml` and `.pob.txt` for every gear set; each `.md` explains "How it works" and "Why"
-- [ ] every `.pob.txt` passed `check_route.lua` at its level
-- [ ] for every skill gem of the final build, its supports in [socketing order](references/output.md#support-order), each with a why
+- [ ] every `.pob.txt` passed `check_route.lua` at its level and `check_supports.lua`
+- [ ] for every skill of the final build, ascendancy, Spirit and triggered skills included, its supports in [socketing order](references/output.md#support-order), each with a why, and a reason for any empty socket
 - [ ] a short campaign plan with a connected allocation order, the [Leveling section](references/leveling-section.md) and any refunds
 - [ ] a measurement log, and the results of both reviews
 - [ ] unique item recommendations, measured against a rare in the same slot
@@ -133,7 +133,7 @@ Read [references/output.md](references/output.md) for files, sections and the bu
 - [ ] a plain list, in the `.md` files, of what PoB does not calculate, and what the user will see differently in the PoB app
 - [ ] a short build page: final decisions, final numbers, a short measured comparison for each choice, import codes and sources. It is always a local `index.html`; if you are Claude and have an artifact tool, also publish it as a private artifact
 
-**Check every tree before export.** Load each stage and gear set at its level, then run [check_route.lua](scripts/check_route.lua) through `eval_lua` in `pob-cli run` ([how](references/progression.md#check-every-tree)). It fails if an allocated node is not connected to the class start, if ordinary or weapon set points exceed what the level gives, or on a `Passive tree` warning. Deliver no code that fails it: fix the tree, check again, then export.
+**Check every tree before export.** Load each stage and gear set at its level, then run [check_route.lua](scripts/check_route.lua) through `eval_lua` in `pob-cli run` ([how](references/progression.md#check-every-tree)). It fails if an allocated node is not connected to the class start, if ordinary or weapon set points exceed what the level gives, or on a `Passive tree` warning. Deliver no code that fails it: fix the tree, check again, then export. In the same run, [check_supports.lua](scripts/check_supports.lua) fails on a skill with empty support sockets and no reason ([Support order](references/calculation.md#support-order)).
 
 **Verified claims only.** Before delivering, pass the [verified-claims gate](references/audit.md#verified-claims).
 
