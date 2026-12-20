@@ -56,7 +56,7 @@ Call `engine_info` of the `pob` MCP server. This skill uses the bare tool names;
 | Answer | Do |
 |---|---|
 | Version data | Note `serverVersion`, `pobVersion`, `latestTreeVersion`, `dataPatch` and `pobDir` for the report, then check that PoB is current (below) |
-| "Path of Building is being prepared" | The server is downloading the PoB release (about 420 MB, first start only). Tell the user, start on the research and call again later. If they do not want the download, stop and tell them to disable the `pob` server or its plugin |
+| "Path of Building is being prepared" | The server is downloading the PoB release (about 500 MB, first start only). Tell the user, start on the research and call again later. If they do not want the download, stop and tell them to disable the `pob` server or its plugin |
 | Another error | Quote it. The server needs Windows x64, uv and Git; the [README](https://github.com/svitkovsergey/pobpoe2mcp#install) has the setup |
 | Data, but no `compare_variants` or `optimize_tree` tool | An old server. Ask the user to update it ([README](https://github.com/svitkovsergey/pobpoe2mcp#update)) and restart |
 | No such tools | Ask the user to install or enable the `pob` server ([README](https://github.com/svitkovsergey/pobpoe2mcp#install)) and restart the session |

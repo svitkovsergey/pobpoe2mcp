@@ -37,6 +37,7 @@ For long series (all uniques of a slot, all supports, runes, anoints) use `compa
 - `alloc_nodes` does not enforce the budget. Keep `points.remaining` at zero or above, and do not exceed the ascendancy and weapon set points. `availableAtLevel` includes the quest points PoB expects at this level ([Campaign choices](#campaign-choices)). Only as many points as `weaponSetMax` can go into weapon sets; a node in set 1 and a node in set 2 then share one point.
 - Many small nodes share a name, and a name gives you the nearest. Use ids.
 - Some "choose one" nodes take the first option unless you name one. Others stay empty until you allocate an option behind them; `warnings` names them.
+- A Master at Arms Weapon Mastery belongs to one weapon set: allocate it with `weapon_set`, one per set.
 - `node_power` ranks by one PoB output of the current stat set. Use it to find candidates, then measure them in the real profile. Test whole branches: a path with several good small nodes often beats a single strong one.
 - If `load_build` warns about an old passive tree version, the loaded tree may not match the current one: check its nodes before you copy them.
 - PoB does not report passives that it ignores. Toggle each notable and ascendancy node that the build relies on. If no output moves, PoB does not calculate it. Check penalties separately: a node can give its bonus while PoB ignores its drawback.
@@ -46,7 +47,7 @@ For long series (all uniques of a slot, all supports, runes, anoints) use `compa
 - Write rares as item text on a base from `search_items(kind="base")`. A range such as `+(20-30)%` counts as its middle. If a rolled value is a threshold, such as a number of enemies, also measure its worst roll and state both next to the headline number.
 - An item on a base that PoB does not know, for example one renamed in a newer release, can vanish on load without an error. After every `load_build` check the equipment with `list_items`.
 - Only equipping reports `unsupportedMods`; `load_build` and `list_items` do not. For a loaded build take the texts from `list_items(raw=true)` and equip them again.
-- Equip a unique that PoB's database lacks as item text from poe2db. PoB 0.26 has no unique swords, axes, claws, daggers or flails at all; `search_items` says so in `note`.
+- Equip a unique that PoB's database lacks as item text from poe2db. PoB 0.27 has no unique axes, claws or flails and only some swords and daggers; `search_items` says so in `note` when a type has none.
 - A line in `unsupportedMods` may need a config option instead. Berek's rings, for example, put Cyclone on elemental ground: pass `surface` to `rotation_dps`.
 - Unmet attribute requirements are only a warning. A build that has one is not finished.
 
@@ -85,7 +86,7 @@ For a rotation report the peak in the window and the average over the cycle. The
 
 Build the ladder consensus at the target level: the most common ascendancy, support gems, Spirit skills and keystones, with rares of the same quality as the planned realistic set. If the planned build has better items, you measure the gear, not the build choices. Save it as `baseline.xml` and measure all profiles.
 
-If you loaded reference characters, run them through the same profiles. First give them the same config: in import codes the campaign choices are at "Nothing" while PoB adds the fixed rewards itself ([Campaign choices](#campaign-choices)), and the conditions of their own support gems are often missing, such as Momentum and the channelling time of Burgeon. Without that a reference looks far too weak.
+If you loaded reference characters, run them through the same profiles. First give them the same config: allocate the campaign rewards they lack ([Campaign choices](#campaign-choices); `load_build` warns when none are allocated), and set the conditions of their own support gems, which are often missing, such as Momentum and the channelling time of Burgeon. Without that a reference looks far too weak.
 
 Before optimising, check that the build can pay for its skill: cost per second against leech and regeneration. A build that cannot needs another tree, not a repair at the end.
 
@@ -145,11 +146,11 @@ Let scripts write each result to a file as it arrives, and read the file before 
 
 Some quests give permanent bonuses, and some of them let the player choose one. [campaign-rewards.md](campaign-rewards.md) lists them for one patch, with the traps in PoB.
 
-1. List them with `list_config_options(query="Quest Rewards")`. Do not rely on remembered option names; they change between PoB releases.
-2. Compare PoB's list and the reference with the current patch (poe2db, patch notes). Leave an option that the game no longer has at "Nothing", name what PoB lacks, and find out whether a choice can be changed later.
-3. Options of type `list` are choices. PoB leaves them at "Nothing", so the build misses the bonus. Measure each variant on the realistic final build, then set the choice with `set_config` in every build. For levels 1–60 only say where to get it and what to take.
-4. Options of type `check` are fixed rewards. PoB switches them on at any level; switch off those that a stage has not reached yet.
-5. `availableAtLevel` and `remaining` count quest points by level ([campaign-rewards.md](campaign-rewards.md#traps-in-pob-026)), which says what to pass if the campaign is finished earlier.
+1. List them with `search_nodes(type="quest")`. Since PoB 0.27 they are quest nodes of the passive tree and cost no points; choices are nodes with `variantOptions`. Do not rely on remembered names; they change between PoB releases.
+2. Compare PoB's list and the reference with the current patch (poe2db, patch notes). Name what PoB lacks, and find out whether a choice can be changed later.
+3. A choice node gives nothing until it is allocated with an option. Measure each option on the realistic final build, then allocate the best with `alloc_nodes` in every build that has reached it. Goddess of Justice has two options of the same name: pass a line of its stats as `variant`. For levels 1–60 only say where to get it and what to take.
+4. Fixed rewards are nodes without options. Allocate those that the stage has reached, and no later ones.
+5. `availableAtLevel` and `remaining` count quest points by level ([campaign-rewards.md](campaign-rewards.md#traps-in-pob)), which says what to pass if the campaign is finished earlier.
 6. The final build decides a choice that cannot be changed. If another variant is better early on, state what waiting costs.
 
 ## Gear sets
