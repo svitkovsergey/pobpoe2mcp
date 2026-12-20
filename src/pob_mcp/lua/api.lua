@@ -271,6 +271,228 @@ local function unsourcedDebuffs()
 	return out
 end
 
+local function nodeList(nodes, limit)
+	local out = { }
+	for i, node in ipairs(nodes) do
+		if limit and i > limit then
+			t_insert(out, string.format("and %d more", #nodes - limit))
+			break
+		end
+		t_insert(out, string.format("%d %s", node.id, strip(node.dn)))
+	end
+	return t_concat(out, ", ")
+end
+
+-- Nodes of `only` that the links of the tree do not connect to the class start over the nodes of `alloc`
+-- (node id -> 0, or weapon set 1-3), the unallocated nodes that would connect them (nearest first, not a minimum)
+-- and those that no path reaches.
+local function treeGaps(spec, alloc, only)
+	local gaps = { }
+	local function byId(a, b) return a.id < b.id end
+	for set = 0, 3 do
+		local function usable(node)
+			return alloc[node.id] and not node.isFreeAllocate and (alloc[node.id] == 0 or alloc[node.id] == set)
+		end
+		local connected, queue = { }, { }
+		local function flood(node)
+			connected[node.id] = true
+			t_insert(queue, node)
+			while #queue > 0 do
+				for _, other in ipairs(table.remove(queue).linked) do
+					if usable(other) and not connected[other.id] then
+						connected[other.id] = true
+						t_insert(queue, other)
+					end
+				end
+			end
+		end
+		for _, node in pairs(spec.allocNodes) do
+			if node.type == "ClassStart" or node.type == "AscendClassStart" then
+				flood(node)
+			end
+		end
+		local lost = { }
+		for id, mode in pairs(alloc) do
+			local node = spec.nodes[id]
+			if mode == set and only[id] and node and not connected[id] and usable(node) then
+				t_insert(lost, node)
+			end
+		end
+		local missing, left = { }, #lost
+		while left > 0 do
+			local from, frontier, hit = { }, { }, nil
+			for id in pairs(connected) do
+				from[id] = false
+				t_insert(frontier, spec.nodes[id])
+			end
+			while #frontier > 0 and not hit do
+				local nextFrontier = { }
+				for _, node in ipairs(frontier) do
+					for _, other in ipairs(node.linked) do
+						if from[other.id] == nil and other.type ~= "ClassStart" and not other.isFreeAllocate
+							and (not alloc[other.id] or usable(other)) then
+							from[other.id] = node
+							if alloc[other.id] == set and only[other.id] then
+								hit = other
+								break
+							end
+							t_insert(nextFrontier, other)
+						end
+					end
+					if hit then break end
+				end
+				frontier = nextFrontier
+			end
+			if not hit then
+				break
+			end
+			local step = from[hit.id]
+			while step and not connected[step.id] do
+				if not alloc[step.id] then
+					t_insert(missing, step)
+				end
+				connected[step.id] = true
+				step = from[step.id]
+			end
+			flood(hit)
+			left = 0
+			for _, node in ipairs(lost) do
+				left = left + (connected[node.id] and 0 or 1)
+			end
+		end
+		if #lost > 0 then
+			local unreached = { }
+			for _, node in ipairs(lost) do
+				if not connected[node.id] then
+					t_insert(unreached, node)
+				end
+			end
+			t_insert(gaps, { set = set, lost = lost, missing = missing, unreached = unreached })
+		end
+	end
+	return gaps
+end
+
+-- Allocated node ids of every <Spec> of a build XML, as PoB stores them
+local function specAllocs(xml)
+	local out = { }
+	local tree = (xml:gsub("<!%-%-.-%-%->", "")):match("<Tree[%s>].-</Tree>") or ""
+	for spec in (tree:gsub("<Spec%s", "\0%0")):gmatch("%z([^%z]*)") do
+		local alloc = { }
+		for id in (spec:match("^<Spec[^>]-%snodes=[\"']([^\"']*)") or ""):gmatch("%d+") do
+			alloc[tonumber(id)] = 0
+		end
+		for set, ids in spec:gmatch("<WeaponSet(%d)%s+nodes=[\"']([^\"']*)") do
+			for id in ids:gmatch("%d+") do
+				alloc[tonumber(id)] = tonumber(set)
+			end
+		end
+		t_insert(out, alloc)
+	end
+	return out
+end
+
+local function allocKey(spec)
+	local ids = { }
+	for id in pairs(spec.allocNodes) do
+		t_insert(ids, id)
+	end
+	table.sort(ids)
+	return t_concat(ids, ",")
+end
+
+-- When PoB loads a build, it drops allocated nodes that are not connected to the class start. Keep the warning for
+-- the nodes of `alloc` (the XML) that it dropped, shown until the tree changes.
+local function droppedAtLoad(spec, alloc)
+	local only, kept = { }, { }
+	for id, mode in pairs(alloc) do
+		if spec.nodes[id] and not spec.allocNodes[id] then
+			only[id], kept[id] = true, mode
+		end
+	end
+	if not next(only) then
+		return nil
+	end
+	for id, node in pairs(spec.allocNodes) do
+		kept[id] = node.allocMode or 0
+	end
+	local dropped, missing, unreached, seen = { }, { }, { }, { }
+	local function add(list, node)
+		if not seen[node.id] then
+			seen[node.id] = true
+			t_insert(list, node)
+		end
+	end
+	for _, gap in ipairs(treeGaps(spec, kept, only)) do
+		for _, node in ipairs(gap.lost) do add(dropped, node) end
+		for _, node in ipairs(gap.missing) do add(missing, node) end
+		for _, node in ipairs(gap.unreached) do t_insert(unreached, node) end
+	end
+	if #dropped == 0 then
+		return nil
+	end
+	local byId = function(a, b) return a.id < b.id end
+	table.sort(dropped, byId)
+	table.sort(missing, byId)
+	local line = string.format("Passive tree: PoB dropped %d node(s) at load because they are not connected to the class start in the game: %s",
+		#dropped, nodeList(dropped, 12))
+	if #missing > 0 then
+		line = line .. string.format("; reconnecting them needs about %d more point(s): %s", #missing, nodeList(missing))
+	end
+	if #unreached > 0 then
+		line = line .. string.format("; %d cannot be reconnected", #unreached)
+	end
+	return { line = line .. " (shown until the tree changes)", key = allocKey(spec) }
+end
+
+-- allocated nodes reached from the starts over allocated nodes, without the link a-b
+local function reachedWithout(spec, a, b)
+	local reached, queue = { }, { }
+	for id, node in pairs(spec.allocNodes) do
+		if node.type == "ClassStart" or node.type == "AscendClassStart" then
+			reached[id] = true
+			t_insert(queue, node)
+		end
+	end
+	while #queue > 0 do
+		local node = table.remove(queue)
+		for _, other in ipairs(node.linked) do
+			if other.alloc and not reached[other.id] and not ((node.id == a and other.id == b) or (node.id == b and other.id == a)) then
+				reached[other.id] = true
+				t_insert(queue, other)
+			end
+		end
+	end
+	return reached
+end
+
+-- Also name links that a build needs and that are drawn across an unallocated node (data_patch.lua removes the
+-- false ones, keeps the rest).
+local function treeWarnings(spec)
+	local out = { }
+	local dropped = spec.pobMcpDropped
+	if dropped and dropped.key == allocKey(spec) then
+		t_insert(out, dropped.line)
+	end
+	for _, c in ipairs(spec.tree.pobMcpCrossings or { }) do
+		local a, b = spec.nodes[c.a], spec.nodes[c.b]
+		local free = { }
+		for _, id in ipairs(c.crossed) do
+			if spec.nodes[id] and not spec.nodes[id].alloc then
+				t_insert(free, spec.nodes[id])
+			end
+		end
+		if a and b and a.alloc and b.alloc and #free > 0 then
+			local reached = reachedWithout(spec, c.a, c.b)
+			if not (reached[c.a] and reached[c.b]) then
+				t_insert(out, string.format("Passive tree: the link %d %s - %d %s is drawn across unallocated %s; check in the game that it exists",
+					a.id, strip(a.dn), b.id, strip(b.dn), nodeList(free)))
+			end
+		end
+	end
+	return out
+end
+
 local function warnings()
 	local out = { }
 	for _, line in pairs(build.controls.warnings and build.controls.warnings.lines or { }) do
@@ -313,6 +535,9 @@ local function warnings()
 		if req and o[attr] and req > o[attr] then
 			t_insert(out, string.format("Unmet %s requirement: have %d, need %d", attr, o[attr], req))
 		end
+	end
+	for _, line in ipairs(treeWarnings(build.spec)) do
+		t_insert(out, line)
 	end
 	return arr(out)
 end
@@ -559,6 +784,12 @@ function API.load_build_xml(args)
 		launch.promptMsg = nil
 		fail("load failed: %s (%s)", msg, restored and "previous build was restored" or "engine now holds an empty build")
 	end
+	for i, alloc in ipairs(specAllocs(xml)) do
+		local spec = build.treeTab.specList[i]
+		if spec then
+			spec.pobMcpDropped = droppedAtLoad(spec, alloc)
+		end
+	end
 	recalc("load_build")
 	local res = characterInfo()
 	res.popups = arr(popups)
@@ -576,6 +807,11 @@ function API.load_build_xml(args)
 				.. "with current items and gems (convert it in PoB or rebuild the tree)", i, spec.title and (" '" .. spec.title .. "'") or "",
 				spec.treeVersion, latestTreeVersion))
 		end
+		if spec ~= build.spec then
+			for _, line in ipairs(treeWarnings(spec)) do
+				t_insert(res.warnings, string.format("tree spec %d%s: %s", i, spec.title and (" '" .. spec.title .. "'") or "", line))
+			end
+		end
 	end
 	return res
 end
@@ -590,6 +826,7 @@ function API.save_build_xml()
 	end
 	local res = characterInfo()
 	res.xml = xml
+	res.warnings = warnings()
 	return res
 end
 

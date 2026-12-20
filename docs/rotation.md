@@ -101,10 +101,10 @@ What separates `boss_opening` from `boss`, one step after another, on the [examp
 
 | Step | Average | Factor |
 |---|---|---|
-| `boss` | 686,062 | |
-| Rage 24.4 instead of 30: two jewels give 4 per second | 654,397 | −4.6% |
-| Enemy 10 s in Presence instead of 20 s (Attrition) | 623,726 | −4.7% |
-| `boss_opening` | **623,726** | **−9.1%** |
+| `boss` | 716,183 | |
+| Rage 24.4 instead of 30: two jewels give 4 per second | 683,139 | −4.6% |
+| Enemy 10 s in Presence instead of 20 s (Attrition) | 651,142 | −4.7% |
+| `boss_opening` | **651,142** | **−9.1%** |
 
 Berek's Grip, Pass and Respite put Cyclone on elemental ground. PoB does not read that line, so pass `surface`.
 
@@ -130,8 +130,13 @@ Berek's Grip, Pass and Respite put Cyclone on elemental ground. PoB does not rea
 | Cyclone gains nothing from elemental ground | Stat map and `cyclone…Ground` options, after PoB pull request [2763](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/pull/2763) |
 | Herald of Blood does not increase the Magnitude of Bleeding | Stat map |
 | Stoicism is capped at 20% | Cap raised to 30% |
+| The 1.0 tree links 37084 directly to 58815, a line drawn across 57292, 30636 and 29997; the game has no such link, so PoB's pathing saves 3 points | The tree data is checked on load: a link drawn across nodes that connect its ends by themselves is removed, any other link drawn across a node is kept and warned about |
 
-The PoB GUI works without the patch and shows lower damage for such builds.
+The PoB GUI works without the patch and shows lower damage for such builds. The GUI also keeps the false link; the tools warn when a loaded build relied on it ([below](#passive-tree-warnings)).
+
+## Passive tree warnings
+
+When PoB loads a build, it silently drops allocated nodes that are not connected to the class start. `load_build` names them and the unallocated nodes that would reconnect them; `get_tree`, `save_build`, `export_code` and the other tools repeat the warning until the tree changes. The tools also name a link that a build needs and that is drawn across an unallocated node.
 
 ## What to trust
 
