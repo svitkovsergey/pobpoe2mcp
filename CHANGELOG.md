@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v0.5.0 (2026-12-20)
+
+### Bug Fixes
+
+- **skill**: Check every tree before export
+  ([`1410e0b`](https://github.com/svitkovsergey/pobpoe2mcp/commit/1410e0ba0cab69b0c20c266d159a13b4fbdd9720))
+
+### Features
+
+- **server**: Remove tree links the game does not have
+  ([`619efba`](https://github.com/svitkovsergey/pobpoe2mcp/commit/619efba88027de07e21a9ec8f9ddf6c97c82cfba))
+
+
 ## v0.4.0 (2026-12-19)
 
 ### Features
