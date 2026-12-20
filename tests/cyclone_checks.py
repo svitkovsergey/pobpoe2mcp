@@ -1,4 +1,4 @@
-"""Cyclone checks on PoB 0.26.0: native skill data plus the gaps filled by data_patch.lua.
+"""Cyclone checks on PoB 0.27.0: native skill data plus the gaps filled by data_patch.lua.
 
     uv run python tests/cyclone_checks.py [--json out.json]
 
@@ -9,7 +9,7 @@
    not reduced non-linearly and the ratios are exact.
 3. Dual wield: two identical one-hand swords give 35% less attack speed per hand (x0.65) and both hands hit.
 4. Weapon sets: a third set, binding a skill to a set, passive points per set.
-5. Data patch: Melee/Area modifiers, elemental ground.
+5. Melee/Area modifiers (native since 0.27) and elemental ground.
 6. rotation_dps and its cyclone_dps shortcut.
 Exit code 0 when every check passes.
 """
@@ -51,9 +51,9 @@ SUPPORTS = [
 RAGE_SUPPORTS = [
     ("Rageforged II", {"multiplierRage": 30}, 1.35, 1.0, "35% more when 10 Rage is consumed"),
     ("Rage III", {"multiplierRage": 20}, 1.10, 1.10, "10% attack speed while not at maximum Rage; vs Rage II baseline"),
-    ("Medved's Felling", {"multiplierRage": 30}, None, None, "PoB 0.26 has no stat map for its attack speed per Rage: PoB shows x1"),
+    ("Medved's Felling", {"multiplierRage": 30}, None, None, "PoB 0.27 has no stat map for its attack speed per Rage: PoB shows x1"),
 ]
-# gems exist in PoB 0.26, but their main effect has no stat map: PoB shows x1, use extra_more
+# gems exist in PoB 0.27, but their main effect has no stat map: PoB shows x1, use extra_more
 UNMAPPED = ["Overchannel", "Wind Blades", "Open Wound II", "Bloodthirst", "Vampirism"]
 
 KEYS = ["TotalDPS", "AverageHit", "AverageDamage", "Speed", "HitChance", "CritChance", "MainHand.PhysicalMin", "MainHand.PhysicalMax"]
@@ -135,7 +135,7 @@ def main() -> int:
         run_support("Rage II", {"multiplierRage": 30}, 1.30, 1.0, "Rage: 1% more attack damage per Rage, 30 Rage", [])
 
         for name in UNMAPPED:
-            run_support(name, {}, 1.0, 1.0, "no stat map in PoB 0.26; account for it with extra_more", [])
+            run_support(name, {}, 1.0, 1.0, "no stat map in PoB 0.27; account for it with extra_more", [])
 
         # ---------------------------------------------------------------- 3. dual wield
         bases = t.search_items("", kind="base", item_type="One Hand Sword", limit=1)["items"]
@@ -175,7 +175,7 @@ def main() -> int:
               f"set1 {pts['weaponSet1Used']}, set2 {pts['weaponSet2Used']}, max per set {pts['weaponSetMax']}")
         out["weaponSets"] = {"afterEquip": ws, "boundToSet2": ws2, "allSets": ws3, "points": pts}
 
-        # ---------------------------------------------------------------- 5. gaps filled by data_patch.lua
+        # ---------------------------------------------------------------- 5. Melee/Area modifiers and elemental ground
         t.new_build("Duelist", level=90)
         t.equip_item("Weapon 1", item_text=SWORD_2H)
         t.set_config(values=BASE_CFG, custom_mods=ATTRS)
@@ -184,11 +184,11 @@ def main() -> int:
         for mod in ("Melee", "Area"):
             t.set_config(custom_mods=ATTRS + f"\n100% increased {mod} Damage")
             r = stats(t)["TotalDPS"] / plain
-            check(f"patch: 100% increased {mod} Damage doubles Cyclone", abs(r - 2) < 0.02, f"x{r:.3f}")
-        t.set_config(custom_mods=ATTRS, values={**BASE_CFG, "enemyLightningResist": 0, "cycloneShockedGround": 100})
+            check(f"100% increased {mod} Damage doubles Cyclone", abs(r - 2) < 0.02, f"x{r:.3f}")
+        t.set_config(custom_mods=ATTRS, values={**BASE_CFG, "enemyLightningResist": 0, "cycloneElement": "Lightning"})
         r = stats(t)["TotalDPS"] / plain
-        check("patch: Shocked Ground adds 50% as Lightning", abs(r - 1.5) < 0.02, f"x{r:.3f}")
-        t.set_config(reset=["cycloneShockedGround"])
+        check("Shocked Ground adds 50% as Lightning to the spin (native in 0.27)", abs(r - 1.5) < 0.02, f"x{r:.3f}")
+        t.set_config(reset=["cycloneElement"])
 
         # ---------------------------------------------------------------- 6. rotation_dps
         a = t.cyclone_dps(disk_hits_per_target=2, setup_s=1, setup_dps=100)
@@ -257,7 +257,7 @@ def main() -> int:
 
         # the example of the skill: its numbers must come out of the box
         t.load_build(pob_code=EXAMPLE.read_text(encoding="utf-8").strip())
-        for scenario, surface, exp in (("boss_opening", "shocked", 651141.7), ("boss", "shocked", 716182.5), ("clear", "shocked", 754002.8), ("pessimistic_boss", None, 320969.3)):
+        for scenario, surface, exp in (("boss_opening", "shocked", 684429.0), ("boss", "shocked", 752806.8), ("clear", "shocked", 805975.8), ("pessimistic_boss", None, 320969.3)):
             got = t.rotation_dps("cyclone", scenario=scenario, surface=surface)["rotationAverageDps"]
             check(f"skill example: {scenario}", abs(got - exp) <= 0.5, f"{got} vs {exp}")
         exported = t.export_code()["code"]
@@ -271,6 +271,12 @@ def main() -> int:
         t.load_build(pob_code=EXAMPLE.read_text(encoding="utf-8").strip())
         check("rotation: no idle option in the example", not any("no effect" in w for w in t.rotation_dps("cyclone", scenario="boss")["warnings"]), "")
         opening = t.rotation_dps("cyclone", scenario="boss_opening")
+        p = opening["parts"]
+        check("rotation: waves scale with the attack speed modifiers of the spin", p["wave"]["speedFactor"] == p["spin"]["speedFactor"] > 1
+              and abs(p["wave"]["perSecond"] - p["spin"]["speedFactor"] / 0.62) < 0.01, str({k: (v["speedFactor"], v.get("perSecond")) for k, v in p.items()}))
+        full, none = (t.rotation_dps("cyclone", scenario="boss_opening", surface=x)["rotationAverageDps"] for x in ("shocked", "none"))
+        half = t.rotation_dps("cyclone", scenario="boss_opening", surface="shocked", surface_chance=50)["rotationAverageDps"]
+        check("rotation: surface_chance weights the time on the surface", none < half < full and abs(half - (full + none) / 2) < 0.002 * full, f"{half} vs {full} / {none}")
         check("rotation: opening averages Rage over 20 s", opening["assumptions"]["opening"]["config"]["multiplierRage"] == 30 * (1 - 30 / 4 / 40), str(opening["assumptions"]["opening"]))
         check("rotation: opening averages Burgeon over 6 s", {"name": "Burgeon II ramp-up", "more_pct": round((130 / 140 - 1) * 100, 2)} in opening["assumptions"]["extraMore"], str(opening["assumptions"]["extraMore"]))
         off = t.rotation_dps("cyclone", scenario="boss_opening", config={"momentumDamage": False})
@@ -280,7 +286,7 @@ def main() -> int:
         check("rotation: a long fight restarts Burgeon and has the overhead of every cycle",
               any(e["name"] == "Burgeon II ramp-up" for e in long["assumptions"]["extraMore"]) and long["rotation"]["overhead"] == opening["rotation"]["overhead"],
               str(long["assumptions"]["extraMore"]) + str(long["rotation"]["overhead"]))
-        check("rotation: the Bleeding condition does not change the example", round(t.rotation_dps("cyclone", scenario="boss_opening", surface="shocked", config={"conditionEnemyBleeding": False})["rotationAverageDps"]) == 651142, "")
+        check("rotation: the Bleeding condition does not change the example", round(t.rotation_dps("cyclone", scenario="boss_opening", surface="shocked", config={"conditionEnemyBleeding": False})["rotationAverageDps"]) == 684429, "")
         bleed = t.compare_variants(profile="cyclone", scenarios=["boss_opening"], surface="shocked", variants=[
             {"name": "Bloodletting", "nodes": {"add": [54990]}},
             {"name": "Bloodletting, enemy not Bleeding", "nodes": {"add": [54990]}, "config": {"conditionEnemyBleeding": False}}])
@@ -288,7 +294,8 @@ def main() -> int:
         check("rotation: spin and disks count the Bleeding of the waves", gain["Bloodletting"] > gain["Bloodletting, enemy not Bleeding"] > 0, str(gain))
         share = lambda **kw: t.rotation_dps("cyclone", scenario="boss", **kw)["rotationAverageDps"]
         on, off, mixed, config = share(uptime={"bannerPlanted": 1}), share(uptime={"bannerPlanted": 0}), share(), share(config={"bannerPlanted": False})
-        check("rotation: uptime weights both states", on > off and abs(mixed - (0.75 * on + 0.25 * off)) < 0.001 * on, f"{mixed} vs {on} / {off}")
+        # not exactly linear: the banner adds attack speed, so the cycle is a little longer while it is down
+        check("rotation: uptime weights both states", on > off and abs(mixed - (0.75 * on + 0.25 * off)) < 0.005 * on, f"{mixed} vs {on} / {off}")
         check("rotation: an explicit config value beats the uptime of the scenario", abs(config - off) < 1, f"{config} vs {off}")
     finally:
         t.engine.close()

@@ -230,11 +230,12 @@ def main() -> int:
         load()
         charm = lambda: next(s for s in t.list_items()["slots"] if s["slot"] == "Charm 1")
         off = charm()
-        ehp = t.get_stats(preset="", keys=["TotalEHP"])["stats"]["TotalEHP"]
+        stun = lambda: t.get_stats(preset="", keys=["StunAvoidChance"])["stats"]["StunAvoidChance"]  # the Stone Charm of the example
+        before = stun()
         on = t.engine.call("equip_item", {"slot": "Charm 1", "active": True})
         t.load_build(xml=t.engine.call("save_build_xml")["xml"])
-        check("items: a charm is switched on and stays on", off.get("active") is False and on.get("active") is True and on["summary"]["TotalEHP"] > ehp
-              and charm().get("active") is True and charm()["item"]["name"] == off["item"]["name"], on["summary"])
+        check("items: a charm is switched on and stays on", off.get("active") is False and on.get("active") is True and before < 100 == stun()
+              and charm().get("active") is True and charm()["item"]["name"] == off["item"]["name"], (before, stun(), on["summary"]))
 
         load()
         ws_node = t.eval_lua("for id, n in pairs(build.spec.allocNodes) do if n.allocMode == 1 then return id end end")["value"]

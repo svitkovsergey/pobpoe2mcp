@@ -7,7 +7,7 @@ MCP server and CLI for **Path of Building (PoE2)**. It runs the real PoB engine 
 Requirements:
 
 - Windows x64, [uv](https://docs.astral.sh/uv/) and [Git](https://git-scm.com/). uv installs Python if needed.
-- 920 MB of free disk space for Path of Building (PoB): a 422 MB download, 490 MB once installed.
+- 1.1 GB of free disk space for Path of Building (PoB): a 495 MB download, 550 MB once installed.
 
 ### Claude Code
 
@@ -94,7 +94,7 @@ uvx --from git+https://github.com/svitkovsergey/pobpoe2mcp pob-cli setup
 
 ## Path of Building version
 
-The default is release **v0.26.0** (PoE2 1.0.0), the only one this project is tested with. Its checksums are pinned. `POB_VERSION` selects another final release; its checksum comes from GitHub.
+The default is release **v0.27.0** (PoE2 1.0.0c), the only one this project is tested with. Its checksums are pinned. `POB_VERSION` selects another final release; its checksum comes from GitHub.
 
 `pob-cli setup` also takes `--version X.Y.Z`, and `--archive FILE.zip` for an archive of that version you already have. This only prepares the release; set `POB_VERSION` to use it.
 
@@ -102,7 +102,7 @@ Environment variables ([where to set them](#differences-by-agent)):
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `POB_VERSION` | PoB release to use | `0.26.0` |
+| `POB_VERSION` | PoB release to use | `0.27.0` |
 | `POB_DIR` | Your own PoB directory; nothing is downloaded. Copy `HeadlessWrapper.lua` and `_SimpleGraphic.def.lua` into it from `src` of the same PoB release tag | |
 | `POB_MCP_HOME` | Cache for PoB and logs | `~/.cache/pobpoe2mcp` |
 | `POB_MCP_DATA` | Directory for `engine.log` | `data` in `POB_MCP_HOME` |
@@ -170,7 +170,7 @@ pob-cli call rotation_dps profile=cyclone scenario=boss_opening --build my.xml
 - The PoB GUI opens saved builds but shows neither rotations nor the effects of the data patch.
 - Timeless jewels are not calculated: the headless engine cannot read their data.
 - The engine makes no network requests: no import by link, no trade search.
-- PoB has no unique swords, axes, claws, daggers or flails. Equip them as item text.
+- PoB has no unique axes, claws or flails, and only some unique swords and daggers. `search_items` says when a type has none; equip missing ones as item text.
 - PoB 0.26.0 renamed many sword bases. Swords with an old base name disappear when an older build is loaded.
 
 ## Versions
@@ -197,7 +197,7 @@ uv run python tests/progression_checks.py
 uv run python tests/tree_checks.py
 ```
 
-The numbers in the tests are those of PoB 0.26.0.
+The numbers in the tests are those of PoB 0.27.0.
 
 ## License
 

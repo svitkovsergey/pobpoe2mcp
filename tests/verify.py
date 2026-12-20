@@ -70,7 +70,7 @@ def main() -> int:
           "| Lua:", info["luaVersion"])
     print("data:", info["counts"])
     print("classes:", "; ".join(f"{c['name']} [{', '.join(c['ascendancies'])}]" for c in info["classes"]))
-    assert info["pobVersion"].startswith("0.26.") and info["latestTreeVersion"] == "1_0"
+    assert info["pobVersion"].startswith("0.27.") and info["latestTreeVersion"] == "1_0"
 
     head("2. Duelist level 90, 20+ nodes with auto-pathing")
     nb = t.new_build("Duelist", "Master at Arms", 90)
@@ -92,7 +92,8 @@ def main() -> int:
     assert al["points"]["used"] == independent == al["nodesAdded"] == len(tree["allocatedIds"])
     assert tree["pobPointDisplay"].split("/")[0].strip() == str(independent)
     assert tree["points"]["availableAtLevel"] == 89 + 24
-    assert "equip them as item text" in t.search_items(kind="unique", item_type="Two Hand Sword")["note"]
+    assert "equip them as item text" in t.search_items(kind="unique", item_type="Claw")["note"]
+    assert "note" not in t.search_items(kind="unique", item_type="Two Hand Sword")  # PoB 0.27 has unique swords
     try:
         t.search_items(item_type="Axxe")
         raise AssertionError("an unknown item_type must fail")
@@ -175,9 +176,9 @@ def main() -> int:
     print("Life:", s["Life"], "| Mana:", s["Mana"], "| Spirit:", s["Spirit"], "| Armour:", s["Armour"], "| Evasion:", s["Evasion"],
           "| res F/C/L/Chaos:", s["FireResist"], s["ColdResist"], s["LightningResist"], s["ChaosResist"], "| TotalEHP:", s["TotalEHP"])
     print("warnings:", st["warnings"])
-    # resists: -60 endgame penalty + 10 (act quest reward, on by default) + 35 from the body armour = -15; chaos stays 0
+    # resists: -60 endgame penalty + 35 from the body armour = -25 (campaign rewards are quest nodes, none allocated); chaos stays 0
     assert s["TotalDPS"] > 1000 and s["FullDPS"] > 1000 and s["Life"] > 1000
-    assert s["FireResist"] == s["ColdResist"] == s["LightningResist"] == -15 and s["ChaosResist"] == 0
+    assert s["FireResist"] == s["ColdResist"] == s["LightningResist"] == -25 and s["ChaosResist"] == 0
 
     head("4. round trip: export_code -> load_build(pob_code), XML file")
     all1 = t.get_stats("all")["stats"]
@@ -221,13 +222,13 @@ def main() -> int:
     assert t.get_stats("core")["class"] == "Duelist"
 
     head("5. points by level, old passive tree")
-    # PoB's act table: 4 quest points at 12, 8 at 28, ... 24 at 62
+    # PoB 0.27 act table: 4 quest points at 16, 8 at 33, 12 at 46, 16 at 54, 20 at 61, 24 at 65
     available = {}
     for level in (10, 30, 62):
         t.new_build("Duelist", level=level)
         available[level] = t.get_tree()["points"]["availableAtLevel"]
     print("availableAtLevel:", available)
-    assert available == {10: 9, 30: 37, 62: 85}
+    assert available == {10: 9, 30: 33, 62: 81}
     t.new_build("Warrior", level=90)
     t.alloc_nodes(["Heavy Buffer"])
     t.eval_lua("build.treeTab:ConvertToVersion('0_4', true, false) return 1")
