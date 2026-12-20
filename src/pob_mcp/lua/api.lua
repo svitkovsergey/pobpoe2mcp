@@ -800,6 +800,24 @@ function API.load_build_xml(args)
 	res.items = nItems
 	res.summary = summary()
 	res.warnings = warnings()
+	-- PoB 0.27 takes campaign rewards from quest nodes of the tree; the config options of older releases do nothing
+	local oldQuests = { }
+	for name in xml:gmatch('<Input[^>]-name="(quest[^"]*)"') do
+		t_insert(oldQuests, name)
+	end
+	local questNodes, questAlloc = 0, 0
+	for _, node in pairs(build.spec.nodes) do
+		if node.isQuestReward then
+			questNodes = questNodes + 1
+			questAlloc = questAlloc + (node.alloc and 1 or 0)
+		end
+	end
+	if questNodes > 0 and (#oldQuests > 0 or questAlloc == 0) then
+		t_insert(res.warnings, string.format("Campaign rewards: %s; PoB takes them from the quest nodes of the passive tree, which cost no points: "
+			.. "allocate them with alloc_nodes (search_nodes type='quest')", #oldQuests > 0
+			and string.format("the configuration holds %d choice(s) of an older PoB that have no effect now", #oldQuests)
+			or "no quest node is allocated"))
+	end
 	-- the same test as PoB's "convert tree" banner (TreeTab)
 	for i, spec in ipairs(build.treeTab.specList) do
 		if not spec.treeVersion:match("^" .. latestTreeVersion) then
@@ -834,8 +852,9 @@ end
 local NODE_TYPES = {
 	keystone = function(n) return n.type == "Keystone" end,
 	notable = function(n) return n.type == "Notable" and not n.ascendancyName end,
-	normal = function(n) return n.type == "Normal" and not n.ascendancyName end,
-	small = function(n) return n.type == "Normal" and not n.ascendancyName end,
+	normal = function(n) return n.type == "Normal" and not n.ascendancyName and not n.isQuestReward end,
+	small = function(n) return n.type == "Normal" and not n.ascendancyName and not n.isQuestReward end,
+	quest = function(n) return n.isQuestReward end,
 	attribute = function(n) return n.isAttribute end,
 	ascendancy = function(n) return n.ascendancyName ~= nil and n.type ~= "AscendClassStart" end,
 	socket = function(n) return n.type == "Socket" end,
@@ -894,7 +913,7 @@ function API.search_nodes(args)
 	local typeName = lower(args.type or "any")
 	local typeFn = NODE_TYPES[typeName]
 	if not typeFn then
-		fail("unknown node type '%s'; use keystone, notable, normal, attribute, ascendancy, socket or any", tostring(args.type))
+		fail("unknown node type '%s'; use keystone, notable, normal, attribute, ascendancy, socket, quest or any", tostring(args.type))
 	end
 	local limit = tonumber(args.limit) or 30
 	local maxDist = tonumber(args.max_distance)
@@ -1029,6 +1048,21 @@ local function findVariant(node, name)
 			return opt
 		end
 		t_insert(names, opt.dn)
+	end
+	-- options with the same name (Goddess of Justice) are told apart by a line of their stats
+	local found = { }
+	for _, opt in ipairs(treeNode.options or { }) do
+		for _, line in ipairs(opt.sd or { }) do
+			if lower(trim(strip(line))) == want then
+				t_insert(found, opt)
+				break
+			end
+		end
+	end
+	if #found == 1 then
+		return found[1]
+	elseif #found > 1 then
+		return nil, string.format("node '%s': %d options have the line '%s'; name the option", tostring(treeNode.dn), #found, tostring(name))
 	end
 	return nil, string.format("node '%s' has no variant '%s'; options: %s", tostring(treeNode.dn), tostring(name), t_concat(names, ", "))
 end
@@ -1199,6 +1233,9 @@ function API.alloc_nodes(args)
 					elseif not (now and now.alloc) then
 						entry.ok = false
 						entry.error = "PoB silently refused to allocate this node (no valid path for the current allocation mode)"
+						if node.isFreeAllocate and node.ascendancyName and node.dn:match("^Weapon Mastery") and weaponSet == 0 then
+							entry.error = entry.error .. "; a Weapon Mastery is chosen per weapon set: pass weapon_set"
+						end
 					else
 						entry.ok = true
 						if variantOpt then
@@ -1220,8 +1257,12 @@ function API.alloc_nodes(args)
 							end
 						end
 						table.sort(added, function(a, b) return a.id < b.id end)
-						for _, a in ipairs(added) do a.dist = nil end
-						entry.pointsSpent = #added
+						local spent = 0
+						for _, a in ipairs(added) do
+							a.dist = nil
+							spent = spent + (spec.nodes[a.id].isFreeAllocate and 0 or 1)
+						end
+						entry.pointsSpent = spent
 						entry.path = added
 					end
 				end
@@ -3234,10 +3275,18 @@ local function openRotation(args)
 	local sets = ge.statSets
 	local surface = args.surface or scenario.surface -- nil: keep the ground options of the build
 	local surfaces = profile.surfaces or { }
+	for name, values in pairs(surfaces) do
+		if type(values) ~= "table" then
+			fail("profile '%s': surface '%s' must be an object of config values, e.g. {\"cycloneElement\": \"Lightning\"}", profileName, tostring(name))
+		end
+	end
 	if surface and surface ~= "none" and not surfaces[surface] then
 		fail("profile '%s' has no surface '%s'", profileName, surface)
 	end
 	local chance = tonumber(args.surface_chance) or 100
+	if chance < 0 or chance > 100 then
+		fail("surface_chance must be a number from 0 to 100")
+	end
 	local givenMore = { }
 	for _, list in ipairs({ scenario.extra_more or { }, args.extra_more or { } }) do
 		for _, e in ipairs(list) do
@@ -3271,9 +3320,15 @@ local function openRotation(args)
 			input[var] = saved[1]
 		end
 	end
+	-- a surface is a set of config values: { option = value }; "none" resets every option of the surfaces
 	local function setSurface(which)
-		for name, var in pairs(surfaces) do
-			setInput(var, name == which and chance or nil)
+		for _, values in pairs(surfaces) do
+			for var in pairs(values) do
+				setInput(var, nil)
+			end
+		end
+		for var, value in pairs(surfaces[which] or { }) do
+			setInput(var, value)
 		end
 		build.configTab:BuildModList()
 	end
@@ -3311,6 +3366,21 @@ local function openRotation(args)
 		end
 		states = split
 	end
+	-- a surface chance below 100% is the share of the time spent on the surface
+	local surfaceShare = surface and surface ~= "none" and chance < 100 and chance / 100
+	if surfaceShare then
+		local split = { }
+		for _, state in ipairs(states) do
+			if surfaceShare > 0 then
+				t_insert(split, { weight = state.weight * surfaceShare, off = state.off })
+			end
+			local off = copyTable(state.off)
+			off.surface = true
+			t_insert(split, { weight = state.weight * (1 - surfaceShare), off = off })
+		end
+		states = split
+	end
+	local surfaceOff -- true while the result without the surface is measured
 
 	local r = { profileName = profileName, skill = ge.name, scenario = scenario, sets = sets, parts = parts, surface = surface, chance = chance, uptime = uptime }
 
@@ -3319,6 +3389,9 @@ local function openRotation(args)
 	local function setState(state)
 		for var in pairs(uptime) do
 			setInput(var, not state.off[var])
+		end
+		if surfaceShare then
+			setSurface((surfaceOff or state.off.surface) and "none" or surface)
 		end
 		build.configTab:BuildModList()
 	end
@@ -3346,7 +3419,7 @@ local function openRotation(args)
 			end
 			m.weaponAPS = player.weaponData1 and player.weaponData1.AttackRate or 1
 			m.skillBase = 1 + (ms.skillData.attackSpeedMultiplier or 0) / 100
-			local baseTime = ge.castTime or 1
+			local baseTime = ms.skillData.castTimeOverride or ge.castTime or 1
 			if ge.skillTypes[SkillType.Attack] and not ms.skillData.castTimeOverridesAttackTime then
 				baseTime = (1 / m.weaponAPS + (ms.skillData.additionalAttackTime or 0)) / m.skillBase
 			end
@@ -3457,14 +3530,19 @@ local function openRotation(args)
 		end
 		setupS = tonumber(args.setup_s) or m.setup and m.setup.seconds or profile.setup and profile.setup.fallback_s or 0
 		setupDps = tonumber(args.setup_dps) or m.setup and m.setup.dps or 0
-		local speed = not args.setup_s and (scenario.overhead or m.opening and profile.setup and profile.setup.skills) and calcStatSet(1).Speed
 		if scenario.overhead and not args.setup_s then -- time in every cycle without damage
+			-- seconds of one use of the skill, weighted like the setup: an option such as a banner can change the speed
+			local useS = 0
+			for _, state in ipairs(states) do
+				setState(state)
+				useS = useS + state.weight / calcStatSet(1).Speed
+			end
 			m.overhead = { }
 			local used = skillsUsed(env)
 			local damage = setupDps * setupS
 			for _, e in ipairs(scenario.overhead) do
 				if not e.skill or used[e.skill] then
-					local s = e.seconds or profileNumber(e.use_times, sets[1], "overhead.use_times") / speed
+					local s = e.seconds or profileNumber(e.use_times, sets[1], "overhead.use_times") * useS
 					m.overhead[e.name] = round(s, 3)
 					setupS = setupS + s
 				end
@@ -3481,7 +3559,7 @@ local function openRotation(args)
 				t_insert(m.extraMore, e)
 			end
 		end
-		m.cur = measureStates()
+		setState(states[1]) -- the setup may have left the last state
 		if not quickInput then
 			quickInput = { }
 			for var in pairs(savedInput) do
@@ -3491,6 +3569,8 @@ local function openRotation(args)
 				quickInput[var] = { not states[1].off[var] }
 			end
 		end
+		m.cur = measureStates()
+		setState(states[1])
 		quickReady = false
 		-- options that PoB hides because the build has no source for them, e.g. Rage without "Gain Rage on Hit"
 		local used = skillsUsed(env)
@@ -3528,7 +3608,9 @@ local function openRotation(args)
 		m.average = total / cycleS
 		if withSurface and surface and surface ~= "none" then
 			setSurface("none")
+			surfaceOff = true
 			m.base = measureStates()
+			surfaceOff = nil
 		end
 		return m
 	end

@@ -35,7 +35,7 @@ get_stats shows one stat set of the main skill. For a skill with several parts a
 skill profile ('cyclone' or an inline object); cyclone_dps is rotation_dps for Cyclone with a fixed setup time (setup_s).
 compare_variants measures many changes at once without changing the build; optimize_tree improves the passive tree.
 weapon_sets manages weapon sets 1-3 and binds socket groups to them.
-On the very first start the server downloads Path of Building (about 420 MB); until that is done every tool answers
+On the very first start the server downloads Path of Building (about 500 MB); until that is done every tool answers
 with an error that states the progress - wait a little and call again.
 eval_lua (arbitrary Lua, for debugging) is offered only when the server runs with POB_MCP_EVAL=1."""
 

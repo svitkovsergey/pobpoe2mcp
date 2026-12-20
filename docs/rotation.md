@@ -14,6 +14,8 @@ One cycle is the setup, the boosted window and, if `cycle_s` is longer, a plain 
 
 `rotation_dps` measures `setup_s` and `setup_dps` from one use of each setup skill if all of them are in the build; otherwise it uses `fallback_s` without damage. The measurement uses the config of the scenario, so the setup differs between scenarios.
 
+`surface` puts the skill on one of the profile's surfaces, `none` takes it off; without `surface` the build's own config stays. `surface_chance` below 100 is the share of the time on the surface: both states are measured and weighted, like `uptime`.
+
 `extra_more` adds multipliers PoB cannot calculate: `[{"name": "…", "more_pct": 15, "applies_to": ["wave"]}]`. Without `applies_to` it affects every part. `parts` overrides part fields, for example `{"disk": {"hits": 2}}`. `config` overrides config options for this call. `uptime` gives the share of the time an on/off option is on, for example `{"bannerPlanted": 0.75}`: both states are measured and weighted. Several options count as independent, and each one doubles the time. `dps` is then the average; `perHit` and the other details describe the state with the options on.
 
 `cyclone_dps` is a shortcut with its own names: `stance` and `ground` for `modes` and `surface`, `breakdown` for `parts`. Its setup is 1.5 s without damage unless you pass one.
@@ -28,7 +30,7 @@ One cycle is the setup, the boosted window and, if `cycle_s` is longer, a plain 
 | `window_s` | Length of the boosted window; without it, pass `window_s` or `cycle_s` in the call |
 | `setup` | `skills` used before the window, `fallback_s` if they are not in the build |
 | `parts` | List of damage parts, see below |
-| `surfaces` | Surface name → config option (0-100, % chance) |
+| `surfaces` | Surface name → config values that put the skill on it, e.g. `{"shocked": {"cycloneElement": "Lightning"}}` |
 | `scenarios` | Named presets: `config`, `parts`, `uptime`, `extra_more`, `surface`, `opening_s`, `overhead` |
 
 | Part field | Meaning |
@@ -69,6 +71,10 @@ One cycle is the setup, the boosted window and, if `cycle_s` is longer, a plain 
 | `disk` | `AverageDamage` of Sand-Enhanced / 0.333 s × hits per disk |
 | `bleed` | `BleedDPS` of Blood-Enhanced with the applications of the waves |
 
+PoB 0.27 rates the wave and disk stat sets itself: their `TotalDPS` assumes one wave per 0.62 s and every disk hitting 8 times. The profile reads only their hit (`AverageDamage`) and applies its own rates, so nothing is counted twice.
+
+Elemental ground is native since PoB 0.27 (`cycloneElement`, chosen by `surface`). PoB applies it to the spin only, as the game's skill text does; waves and disks gain nothing from it.
+
 Only the strongest Bleeding deals damage. PoB estimates it from the attack rate of the spin, but only waves inflict Bleeding, so the profile passes the number of waves.
 
 The waves keep the enemy Bleeding all cycle, so `boss_opening`, `boss` and `clear` set `conditionEnemyBleeding`. With `modes: ["sand"]` pass `config: {"conditionEnemyBleeding": false}`.
@@ -95,16 +101,16 @@ Compare builds only under the same scenario.
 | Enemy Shocked | as in the build | as in the build | as in the build | no | no |
 | Elemental ground | as in the build | as in the build | as in the build | none | none |
 
-All use an enemy distance of 1.5 m and leave the enemy type to the build. `boss_opening` and `boss` measure the build with and without the planted banner and weight both. Placing the banner costs 0.25 s per cycle: one use of 0.5 s every second cycle. An option without a source in the build, such as Rage, has no effect; `warnings` says so. It also names debuffs such as Intimidate or Maim that the config switches on although nothing in the build mentions them. It cannot judge Shock and other ailments, your own conditions, or how long a debuff lasts.
+All use an enemy distance of 1.5 m and leave the enemy type to the build. `boss_opening` and `boss` measure the build with and without the planted banner and weight both; since PoB 0.27 the banner also grants attack speed, so the end of the channel is also measured with and without it. Placing the banner costs 0.25 s per cycle: one use of 0.5 s every second cycle. An option without a source in the build, such as Rage, has no effect; `warnings` says so. It also names debuffs such as Intimidate or Maim that the config switches on although nothing in the build mentions them. It cannot judge Shock and other ailments, your own conditions, or how long a debuff lasts.
 
 What separates `boss_opening` from `boss`, one step after another, on the [example build](../skills/poe2-build/references/example-cyclone-duelist.md):
 
 | Step | Average | Factor |
 |---|---|---|
-| `boss` | 716,183 | |
-| Rage 24.4 instead of 30: two jewels give 4 per second | 683,139 | −4.6% |
-| Enemy 10 s in Presence instead of 20 s (Attrition) | 651,142 | −4.7% |
-| `boss_opening` | **651,142** | **−9.1%** |
+| `boss` | 752,807 | |
+| Rage 24.4 instead of 30: two jewels give 4 per second | 718,116 | −4.6% |
+| Enemy 10 s in Presence instead of 20 s (Attrition) | 684,429 | −4.7% |
+| `boss_opening` | **684,429** | **−9.1%** |
 
 Berek's Grip, Pass and Respite put Cyclone on elemental ground. PoB does not read that line, so pass `surface`.
 
@@ -115,24 +121,29 @@ Berek's Grip, Pass and Respite put Cyclone on elemental ground. PoB does not rea
 | `cyclone_dps` call | Spin | Wave | Disk | Bleeding | Peak | Average |
 |---|---|---|---|---|---|---|
 | Defaults | 8,247 | 17,445 | 7,701 | 5,066 | 38,458 | 31,780 |
-| Chilled ground | 10,685 | 21,662 | 10,422 | 5,066 | 47,835 | 39,281 |
+| Chilled ground | 10,685 | 17,445 | 7,701 | 5,066 | 40,897 | 33,730 |
 | Blood stance only, 10 s cycle, 2 s setup, `extra_more` 15% | 9,483 | 20,062 | | 5,386 | 34,931 | 25,010 |
 
 ## Data patch
 
-`data_patch.lua` fills gaps of PoB 0.26.0 in memory. Each step first checks PoB's own data and is skipped if the gap is closed; `engine_info.dataPatch` lists the result.
+`data_patch.lua` fills gaps of PoB 0.27.0 in memory. Each step first checks PoB's own data and is skipped if the gap is closed; `engine_info.dataPatch` lists the result.
 
 | Gap | Fix |
 |---|---|
-| 181 attack skills have no base flags, so Melee and Area Damage modifiers do nothing | Flags estimated from the skill types and stats |
 | Skills that hit with both weapons count one hand | Stat map |
 | Haemorrhage's explosion and Perforate's drill hit with both weapons when dual wielding, although the game text gives them only less damage | Stat map without the double hit |
-| Cyclone gains nothing from elemental ground | Stat map and `cyclone…Ground` options, after PoB pull request [2763](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/pull/2763) |
 | Herald of Blood does not increase the Magnitude of Bleeding | Stat map |
+| Pure Brutality lost its 30% more Physical Damage in PoB 0.27 | Stat map |
 | Stoicism is capped at 20% | Cap raised to 30% |
-| The 1.0 tree links 37084 directly to 58815, a line drawn across 57292, 30636 and 29997; the game has no such link, so PoB's pathing saves 3 points | The tree data is checked on load: a link drawn across nodes that connect its ends by themselves is removed, any other link drawn across a node is kept and warned about |
+| Old trees (0_1, 0_2) link 38068 directly to 56409, a line drawn across Stormbreaker; the game has no such link | The tree data is checked on load: a link drawn across nodes that connect its ends by themselves is removed, any other link drawn across a node is kept and warned about |
 
-The PoB GUI works without the patch and shows lower damage for such builds. The GUI also keeps the false link; the tools warn when a loaded build relied on it ([below](#passive-tree-warnings)).
+PoB 0.27 has native base flags for attack skills and native elemental ground for Cyclone, so those steps are gone. Its tree 1_0 comes from the game data, without the false link 37084-58815.
+
+The PoB GUI works without the patch and shows lower damage for such builds. The GUI also keeps the false links of the old trees; the tools warn when a loaded build relied on one ([below](#passive-tree-warnings)).
+
+## Campaign rewards
+
+Since PoB 0.27 the permanent campaign rewards are quest nodes of tree 1_0: `search_nodes(type="quest")` lists them, and `alloc_nodes` allocates them for no points. Options are chosen like other choice nodes; Goddess of Justice has two options of the same name, so pass a line of its stats as `variant`. The configuration options of older releases do nothing now: `load_build` warns when a build still holds them or has no quest node.
 
 ## Passive tree warnings
 
@@ -142,11 +153,9 @@ When PoB loads a build, it silently drops allocated nodes that are not connected
 
 Hits, speed, defences and everything from tree, gear and supports are regular PoB results. Results that depend on hits per target, rotation timing or `extra_more` are for comparing variants, not absolute numbers.
 
-PoB 0.26.0 does not calculate these effects; account for them with `extra_more`:
+PoB 0.27.0 does not calculate these effects; account for them with `extra_more`:
 
 - Overchannel, Medved's Felling, Bloodthirst, Wind Blades, Vampirism and the damage of Open Wound II.
 - Ancestral Call II on channelled skills.
 
 Also not modelled: Parried, stances, Frenzy Charges from Engage, Blood Loss, the second strike of Bloodied Blade and Eviscerate hitting with both weapons when dual wielding (PoB alternates the hands). Expanse gives Cyclone a cooldown in PoB, which makes its DPS meaningless.
-
-PoB 0.26.0 predates PoE2 1.0.0c and lacks its unique, gem quality and skill fixes. Among them: Forge of the Molten One with its Flare and Eruption, Tempest of the Snowy Peaks and Conduit of the Stormy Seas are not Melee skills in PoB (the three are not Hit skills either), so Melee modifiers and supports do not apply to them, and Sand Disk supports cannot support Sand of the Dunes.

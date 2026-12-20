@@ -26,9 +26,9 @@
     }
   ],
   "surfaces": {
-    "ignited": "cycloneIgnitedGround",
-    "shocked": "cycloneShockedGround",
-    "chilled": "cycloneChilledGround"
+    "ignited": {"cycloneElement": "Fire"},
+    "shocked": {"cycloneElement": "Lightning"},
+    "chilled": {"cycloneElement": "Cold"}
   },
   "scenarios": {
     "boss": {

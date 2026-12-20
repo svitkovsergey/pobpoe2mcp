@@ -189,14 +189,14 @@ class PobTools:
     # ------------------------------------------------------------------ passive tree
     def search_nodes(self, query: str = "", type: str = "any", limit: int = 30, max_distance: int | None = None,
                      unallocated_only: bool = False, all_ascendancies: bool = False) -> dict[str, Any]:
-        """Search passive nodes by words in name/stat text (all words must match). type: keystone | notable | normal | attribute | ascendancy | socket | any. Results are sorted by path distance from the allocated tree and include id, name, stats, allocated, pathDist."""
+        """Search passive nodes by words in name/stat text (all words must match). type: keystone | notable | normal | attribute | ascendancy | socket | quest | any; quest nodes are the campaign rewards, which cost no points. Results are sorted by path distance from the allocated tree and include id, name, stats, allocated, pathDist."""
         return self.engine.call("search_nodes", _clean({
             "query": query, "type": type, "limit": limit, "max_distance": max_distance,
             "unallocated_only": unallocated_only, "all_ascendancies": all_ascendancies}))
 
     def alloc_nodes(self, nodes: list[int | str], attribute: str | None = None, weapon_set: int = 0,
                     variant: str | None = None) -> dict[str, Any]:
-        """Allocate passive nodes by id or exact name; PoB auto-allocates the shortest path from the allocated tree. attribute (Strength/Dexterity/Intelligence) is applied to attribute nodes on the new paths (default Strength); naming an already allocated attribute node switches it. 'Choose one' nodes (variantOptions in search_nodes) are picked by option name, e.g. nodes=['Pit Fighter'], or by id plus variant='Pit Fighter'. weapon_set 1-3 allocates as weapon-set passives. Per-node errors are reported in `errors` (ok=false)."""
+        """Allocate passive nodes by id or exact name; PoB auto-allocates the shortest path from the allocated tree. attribute (Strength/Dexterity/Intelligence) is applied to attribute nodes on the new paths (default Strength); naming an already allocated attribute node switches it. 'Choose one' nodes (variantOptions in search_nodes) are picked by option name, e.g. nodes=['Pit Fighter'], or by id plus variant='Pit Fighter' or a line of the option's stats. weapon_set 1-3 allocates as weapon-set passives. Per-node errors are reported in `errors` (ok=false)."""
         return self.engine.call("alloc_nodes", _clean({"nodes": nodes, "attribute": attribute, "weapon_set": weapon_set, "variant": variant}))
 
     def dealloc_nodes(self, nodes: list[int | str] | None = None, all: bool = False) -> dict[str, Any]:

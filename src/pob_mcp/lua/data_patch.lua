@@ -1,4 +1,4 @@
--- pob_mcp data patch: fills gaps in PoB's PoE2 1.0 data (checked on v0.26.0).
+-- pob_mcp data patch: fills gaps in PoB's PoE2 1.0 data (checked on v0.27.0).
 -- Runs inside the engine after PoB has loaded its data. It only edits PoB's tables in memory; no PoB file is changed.
 -- Every step first looks at the native data and does nothing when PoB already covers the case, so a newer PoB
 -- simply makes the step disappear from the report (POB_MCP_PATCH, shown by engine_info as dataPatch).
@@ -23,48 +23,6 @@ local function has(statSet, name)
 		end
 	end
 	return false
-end
-
--- ---------------------------------------------------------------- empty baseFlags of attack skills
--- The 1.0 export leaves baseFlags empty. PoB falls back to the skill type for "hit" and "attack" only
--- (CalcActiveSkill.createActiveSkill), so "increased Melee Damage" and "increased Area Damage" do nothing for these
--- skills. Rebuild melee / area / projectile / duration from the skill types and the stats of each stat set.
-do
-	local count = 0
-	for _, ge in pairs(data.skills) do
-		local types = ge.skillTypes
-		if types and types[SkillType.Attack] and not ge.support and ge.statSets and ge.statSets[1] then
-			local empty = true
-			for _, statSet in ipairs(ge.statSets) do
-				if next(statSet.baseFlags or { }) then
-					empty = false
-				end
-			end
-			if empty then
-				for _, statSet in ipairs(ge.statSets) do
-					local flags = { attack = true }
-					if has(statSet, "base_is_projectile") then
-						flags.projectile = true
-					elseif types[SkillType.Melee] then
-						flags.melee = true
-					end
-					if has(statSet, "is_area_damage") then
-						flags.area = true
-					end
-					if has(statSet, "base_skill_effect_duration") then
-						flags.duration = true
-					end
-					statSet.baseFlags = flags
-				end
-				count = count + 1
-			end
-		end
-	end
-	if count > 0 then
-		t_insert(report.changed, string.format("baseFlags estimated for %d attack skills (Melee/Area modifiers now apply)", count))
-	else
-		t_insert(report.skipped, "baseFlags: every attack skill has native flags")
-	end
 end
 
 -- ---------------------------------------------------------------- stat maps
@@ -118,23 +76,6 @@ do
 	end
 end
 
--- Cyclone gains 50% of damage as the element of the ground surface it overlaps. Stat map and config options follow
--- PoB pull request #2763; the percentage itself (50) is native skill data.
-do
-	local stat = "twister_gain_%_elemental_damage_of_corresponding_type"
-	if not data.skillStatMap[stat] then
-		data.skillStatMap[stat] = {
-			skillMod("DamageGainAsCold", "BASE", nil, 0, 0, { type = "Multiplier", var = "ChilledGroundBoostChance", limit = 100 }),
-			skillMod("DamageGainAsFire", "BASE", nil, 0, 0, { type = "Multiplier", var = "IgnitedGroundBoostChance", limit = 100 }),
-			skillMod("DamageGainAsLightning", "BASE", nil, 0, 0, { type = "Multiplier", var = "ShockedGroundBoostChance", limit = 100 }),
-			div = 100,
-		}
-		t_insert(report.added, "stat map " .. stat .. " [PR2763]")
-	else
-		t_insert(report.skipped, stat .. " is native")
-	end
-end
-
 -- Herald of Blood 1.0: "increased Magnitude of Bleeding you inflict" while active. PoB has the stat values, not the map.
 do
 	local herald = data.skills.HeraldOfBloodPlayer
@@ -150,10 +91,25 @@ do
 	end
 end
 
+-- Pure Brutality: "30% more Physical Damage". PoB 0.27 lost the map that 0.26 had.
+do
+	local support = data.skills.SupportBrutalityPlayerThree
+	local statSet = support and support.statSets[1]
+	local stat = "support_brutality_physical_damage_+%_final"
+	if statSet and not statSet.statMap[stat] then
+		local m = skillMod("PhysicalDamage", "MORE", nil)
+		m.source = support.modSource
+		statSet.statMap[stat] = { m }
+		t_insert(report.added, "stat map " .. stat .. " -> more Physical Damage (Pure Brutality)")
+	else
+		t_insert(report.skipped, stat .. " is native or the skill is absent")
+	end
+end
+
 -- ---------------------------------------------------------------- passive tree links drawn across other nodes
 -- PoB paths along every link in the tree export. A link whose line (straight or arc, as PassiveTree:BuildConnector
 -- draws it) runs across other nodes is a shortcut the game does not have when those nodes connect its two ends by
--- themselves (1_0: 37084-58815 across 57292, 30636, 29997). Such links are removed; other crossing links are kept
+-- themselves (0_1 and 0_2: 38068-56409 across Stormbreaker; 1_0 of PoB 0.26: 37084-58815). Such links are removed; other crossing links are kept
 -- and listed in tree.pobMcpCrossings, so that a build using one gets a warning.
 do
 	local m_abs, m_sqrt, m_atan2, m_min, m_pi = math.abs, math.sqrt, math.atan2, math.min, math.pi
@@ -353,28 +309,6 @@ do
 	if type(varList) ~= "table" then
 		t_insert(report.skipped, "Modules.ConfigOptions not loaded: config options not checked")
 		return report
-	end
-	local insertAt, nativeGround
-	for i, v in ipairs(varList) do
-		if v.var == "channellingCycloneCheck" then
-			insertAt = i + 1
-		elseif v.var == "cycloneIgnitedGround" then
-			nativeGround = true
-		end
-	end
-	if nativeGround then
-		t_insert(report.skipped, "Cyclone ground options are native")
-	elseif insertAt then
-		for _, o in ipairs({ { "Chilled", "Cold" }, { "Shocked", "Lightning" }, { "Ignited", "Fire" } }) do
-			local ground, element = o[1], o[2]
-			table.insert(varList, insertAt, { var = "cyclone" .. ground .. "Ground", type = "count",
-				label = "Cyclone: % chance boosted by " .. ground .. " Ground:", ifSkill = "Cyclone",
-				tooltip = "Cyclone gains 50% of damage as " .. element .. " while over " .. ground .. " Ground.\n100 = standing on the ground or Berek's Grip; 25-50 = The Taming.",
-				apply = function(val, modList)
-					modList:NewMod("Multiplier:" .. ground .. "GroundBoostChance", "BASE", val, "Config")
-				end })
-		end
-		t_insert(report.added, "config options cycloneIgnitedGround / cycloneShockedGround / cycloneChilledGround (0-100, % chance) [PR2763]")
 	end
 	-- Stoicism I and II gain damage per second "up to 30%" (stat name); PoB caps the config option at 20
 	for _, v in ipairs(varList) do
