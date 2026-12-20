@@ -50,12 +50,12 @@ This is the server's `cyclone` profile. The main number comes from one call on t
 
 | | Spin | Waves | Disks | Bleeding | Setup | Sum |
 |---|---|---|---|---|---|---|
-| Peak in the window | 194,616 | 313,262 | 120,552 | 125,992 | – | 754,422 |
-| Average of the 7.59 s cycle | 153,928 | 247,769 | 95,348 | 125,992 | 690 | **623,726** |
+| Peak in the window | 203,265 | 326,956 | 125,996 | 131,431 | – | 787,647 |
+| Average of the 7.59 s cycle | 160,769 | 258,599 | 99,654 | 131,431 | 689 | **651,142** |
 
-By hand for the waves: 170,308 per hit × 2.161 per second × 0.9428 (War Banner up 75% of the time) × 0.9286 × 0.9726 (Burgeon and Momentum ramp-up) ≈ 313,262; × 6 s ÷ 7.586 s = 247,769.
+By hand for the waves: 177,750 per hit × 2.161 per second × 0.9428 (War Banner up 75% of the time) × 0.9286 × 0.9726 (Burgeon and Momentum ramp-up) ≈ 326,956; × 6 s ÷ 7.586 s = 258,599.
 
-With Rage 30 and 20 s of Attrition the same build deals 686,062 (`boss`): the number for long fights.
+With Rage 30 and 20 s of Attrition the same build deals 716,183 (`boss`): the number for long fights.
 
 **Profiles**
 
@@ -143,11 +143,11 @@ The audit removed 40% of the first result. That is why it is part of the workflo
 | `stage_80` | 396,935 | – | – | – | 3,322 | 16,065 | 4,331 | 75/75/75/59 | 124% | 629 / 25 |
 | `stage_90` | 552,535 | – | – | – | 3,710 | 18,885 | 4,813 | 75/75/75/61 | 131% | 661 / 27 |
 | `final_95_starter` | 251,898 | – | – | – | 3,229 | 12,638 | 4,155 | 75/75/75/28 | 122% | 506 / 24 |
-| **`final_95`** | **623,726** | 686,062 | 722,661 | 307,413 | 3,782 | 19,252 | 4,889 | 75/75/75/61 | 131% | 661 / 27 |
+| **`final_95`** | **651,142** | 716,183 | 754,003 | 320,969 | 3,724 | 18,556 | 4,791 | 75/75/75/61 | 131% | 661 / 27 |
 | `final_95_ceiling` | 1,133,125 | – | – | – | 3,925 | 21,247 | 5,073 | 75/75/75/67 | 131% | 1,095 / 30 |
 | `final_95_uniques` | 780,937 | – | – | – | 3,507 | 16,166 | 4,520 | 75/75/75/48 | 131% | 661 / 27 |
 
-Sword DPS is without runes. Long fight, clear and pessimistic averages are shown for `final_95`, the only build shipped with this example. `stage_60` is the state right after the campaign: rares and Blood Price. Its first upgrade is Berek's Grip, or Wake of Destruction before it. EHP falls from 75 to 80 because the enemy changes from Boss to Pinnacle. The maximum hit of `final_95` is 2% short of the target of 5,000.
+Sword DPS is without runes. Long fight, clear and pessimistic averages are shown for `final_95`, the only build shipped with this example. `stage_60` is the state right after the campaign: rares and Blood Price. Its first upgrade is Berek's Grip, or Wake of Destruction before it. EHP falls from 75 to 80 because the enemy changes from Boss to Pinnacle. The maximum hit of `final_95` is 4% short of the target of 5,000.
 
 **Is the sword available?** Compare its physical DPS with the swords of the ladder: of 30 characters at level 88 and above, 1 has 661 or more and 9 have about 503 or more. By the [availability rule](calculation.md#gear-sets), the main build would take a sword of about 503, and `final_95` would be a variant next to it. That build was not measured here. Without the Shocked Ground and Shock of Berek's Grip the boss average falls to about 477,000.
 
@@ -215,4 +215,6 @@ In the PoB app the files open with the same gear, tree, Life, EHP and resistance
 
 Every file was loaded in a new `pob-cli` process, and all numbers matched the tables. `export_code` then gave one `.pob.txt` per stage and gear set.
 
-The code of `final_95` is in [../assets/cyclone-final_95.pob.txt](../assets/cyclone-final_95.pob.txt). In PoB: Import/Export Build, paste, import. To check the engine, load it with `load_build(pob_code=…)`, and call `rotation_dps` as in section 3. The averages are 623,726 for `boss_opening`, 686,062 for `boss` and 722,661 for `clear`, all with `surface` `shocked`, and 307,413 for `pessimistic_boss` without it. A newer PoB or data patch can change these numbers.
+The code of `final_95` is in [../assets/cyclone-final_95.pob.txt](../assets/cyclone-final_95.pob.txt). In PoB: Import/Export Build, paste, import. To check the engine, load it with `load_build(pob_code=…)`, and call `rotation_dps` as in section 3. The averages are 651,142 for `boss_opening`, 716,183 for `boss` and 754,003 for `clear`, all with `surface` `shocked`, and 320,969 for `pessimistic_boss` without it. A newer PoB or data patch can change these numbers.
+
+The tree of the run reached Greatsword (10048) and its jewel socket through a link that PoB's data has and the game does not ([data patch](../../../docs/rotation.md#data-patch)). The code above takes the real path through 57292, 30636 and 29997 and gives up two Strength nodes and one Armour node; the `final_95` numbers in sections 3 and 7 are those of this code. Other numbers are from the original run, which used the false link.

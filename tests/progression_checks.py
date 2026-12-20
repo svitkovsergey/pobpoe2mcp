@@ -14,7 +14,7 @@ def main():
     t = PobTools()
 
     def check(ids):
-        prefix = "local route = {" + ",".join(map(str, ids)) + "}\n"
+        prefix = "local route = {" + ",".join(map(str, ids)) + "}\n" if ids else ""
         return t.eval_lua(prefix + CHECK)["value"]
 
     def reject(ids, message):
@@ -41,11 +41,17 @@ def main():
             before = t.get_tree(ids=True)
             assert before["points"]["remaining"] == 0
             assert before["ascendancyNodes"]
-            assert check(path) == {"steps": 5, "attributes": attributes, "longestAttributeRun": attributes}
-            reject(sorted(path), "no earlier neighbour")
+            result = check(path)
+            assert result["steps"] == 5 and result["attributes"] == result["longestAttributeRun"] == attributes, result
+            assert (result["points"], result["pointsAtLevel"]) == (5, 5), result
+            reject(sorted(path), "no earlier neighbor")
             reject(path[:-1], "omits allocated node")
             reject(path + [path[-1]], "repeated node")
             reject(path + [33570], "unexpected")
+            assert "steps" not in check([])
+            t.set_character(level=5)
+            reject(path, "5 ordinary points used, 4 available at level 5")
+            t.set_character(level=6)
             assert before == t.get_tree(ids=True)
     finally:
         t.engine.close()
