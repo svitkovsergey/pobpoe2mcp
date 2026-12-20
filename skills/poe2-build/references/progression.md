@@ -17,18 +17,25 @@ Measure what the opening needs. For a spreading DoT this can be damage while act
 
 Keep the paired inputs and results in the verification run or a small companion script. Label any isolated stat separately from the four full-build profiles. If gear, enemy or skills changed between checkpoints, compare paths **within** a checkpoint. Re-export and verify all affected builds and page selections after a revision.
 
-## Optional check for a shared passive tree
+## Check every tree
 
-The bundled [check_route.lua](../scripts/check_route.lua) checks ordinary, connected allocations against a loaded checkpoint. In a `pob-cli run` script, load the checkpoint, then add an `eval_lua` call. For example, when assembling the calls in Python:
+Required for each stage and gear set before its code is exported, and for each campaign checkpoint. [check_route.lua](../scripts/check_route.lua) runs on the loaded build. It fails if an allocated node is not connected to the class start, if ordinary points exceed what the level gives (`points.availableAtLevel` of `get_tree`; for a campaign finished early, prepend `local budget = <level − 1 + 24 + extra points>`), if a weapon set uses more points than the level gives, or if the server reports a `Passive tree` warning: nodes PoB dropped because the build relied on a link the game does not have, or a link in use drawn across an unallocated node. In the verification run (`pob-cli run`), load the build from its exported code at its stage's level. For example, when assembling the calls in Python:
 
 ```python
-# skill_dir is the directory containing SKILL.md. Use the ordered IDs from the guide.
+# skill_dir is the directory containing SKILL.md.
+check = (skill_dir / "scripts/check_route.lua").read_text(encoding="utf-8")
+calls.append({"id": "final_95", "tool": "load_build", "args": {"pob_code": code}})
+calls.append({"id": "final_95 tree", "tool": "eval_lua", "args": {"code": check}})
+```
+
+To check the order of a route too, prepend the ordered IDs:
+
+```python
 order = list(order)
 if any(type(node) is not int for node in order):
     raise ValueError("Expected integer passive IDs")
 prefix = "local route = {" + ",".join(map(str, order)) + "}\n"
-check = (skill_dir / "scripts/check_route.lua").read_text(encoding="utf-8")
 calls.append({"tool": "eval_lua", "args": {"code": prefix + check}})
 ```
 
-Only interpolate validated integer IDs. The check fails at the first disconnected, unexpected or repeated step, or if any ordinary allocated node is missing. It reports the step count, attribute count and longest attribute run. Check the route up to **each** checkpoint against its own tree. The check excludes class starts, ascendancy, weapon-specific and free allocations. For special paths, alternate starts or unlock conditions, replay the steps in PoB and inspect the resulting IDs and budgets directly.
+Only interpolate validated integer IDs. With a route, the check also fails at the first disconnected, unexpected or repeated step, or if an ordinary allocated node is missing, and reports the step count, attribute count and longest attribute run. The route excludes class starts, ascendancy, weapon set and free allocations. For special paths, alternate starts or unlock conditions, replay the steps in PoB and inspect the resulting IDs and budgets directly.
