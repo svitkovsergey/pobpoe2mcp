@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.7.0 (2026-12-20)
+
+### Features
+
+- **skill**: Take supports from the ladder where PoB cannot measure
+  ([`1c08b1f`](https://github.com/svitkovsergey/pobpoe2mcp/commit/1c08b1f1500fafd81f552d7608e36954651657c4))
+
+
 ## v0.6.0 (2026-12-20)
 
 ### Bug Fixes

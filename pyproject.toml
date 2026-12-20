@@ -1,6 +1,6 @@
 [project]
 name = "pobpoe2mcp"
-version = "0.6.0"
+version = "0.7.0"
 description = "MCP server and CLI that run the real Path of Building (PoE2) engine headless"
 readme = "README.md"
 requires-python = ">=3.12"
