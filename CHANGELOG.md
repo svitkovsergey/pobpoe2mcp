@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v0.6.0 (2026-12-20)
+
+### Bug Fixes
+
+- **skill**: Recalculate the Cyclone example on PoB 0.27.0
+  ([`4af1e61`](https://github.com/svitkovsergey/pobpoe2mcp/commit/4af1e61cf5752226b0a99bbb27c09f6bfc4102ae))
+
+### Features
+
+- **server**: Pin PoB 0.27.0
+  ([`2c3d559`](https://github.com/svitkovsergey/pobpoe2mcp/commit/2c3d55984834308fa0d6cfbb7c76db278795f06b))
+
+
 ## v0.5.0 (2026-12-20)
 
 ### Bug Fixes
