@@ -34,6 +34,7 @@ Try to prove the result wrong. Fix what you find, measure again, and write the f
 - [ ] The weapon of the realistic set is at the level of good ladder characters, not of the best few: count how many of the sampled characters have one as good.
 - [ ] The headline does not depend on an item that nobody on the ladder wears. The result without the most expensive item is measured.
 - [ ] Mods, tiers, bases and sockets are legal for this slot, item level and character level; limits of one per character are respected.
+- [ ] [Gear recommendations](output.md#gear-recommendations): every base, unique and mod family exists in the current game data (`search_items`, poe2db) and can roll on that base at that item level; each value lies within the range of its tier and matches the item in that set's `.xml`; the order follows the [mod priorities](calculation.md#gear-sets) in `measurements.md`; every ladder share and count is in `research.md` with its date.
 - [ ] Attributes, Spirit, passive, ascendancy and weapon set points are within budget.
 - [ ] Campaign rewards are set explicitly: every choice is made, and no stage has a reward from later.
 - [ ] Every item line and every important passive has an effect in PoB, or is listed as manual. This includes penalties.

@@ -1,6 +1,6 @@
 ---
 name: poe2-build
-description: Plan and calculate a Path of Exile 2 build, from meta research to Path of Building import codes. Takes a class and a main skill or archetype, reads the poe.ninja PoE2 ladder and the latest patch notes, measures every choice in the real Path of Building engine through the "pob" MCP server, audits the result for inflated numbers, and delivers a layout for each level stage, three gear sets, unique item advice, import codes and a build page. Use it whenever the user wants to make, theorycraft, optimise, compare, level or sanity-check a PoE2 build, asks for the best supports, passive tree, ascendancy, uniques or realistic DPS for a PoE2 skill, or wants PoB codes, even if they never say "Path of Building". Not for Path of Exile 1.
+description: Plan and calculate a Path of Exile 2 build, from meta research to Path of Building import codes. Takes a class and a main skill or archetype, reads the poe.ninja PoE2 ladder and the latest patch notes, measures every choice in the real Path of Building engine through the "pob" MCP server, audits the result for inflated numbers, and delivers a layout for each level stage, three gear sets with bases and stat priorities per slot, unique item advice, import codes and a build page. Use it whenever the user wants to make, theorycraft, optimise, compare, level or sanity-check a PoE2 build, asks for the best supports, passive tree, ascendancy, uniques or realistic DPS for a PoE2 skill, or wants PoB codes, even if they never say "Path of Building". Not for Path of Exile 1.
 argument-hint: "<class> <main skill or archetype> [league, ascendancy, budget, priorities, stages]"
 ---
 
@@ -83,7 +83,7 @@ Install or download anything else only after the user agrees, and never edit PoB
 
 Read [references/research.md](references/research.md). Finish both parts and their review before calculating:
 
-- **Meta**: poe.ninja PoE2 snapshot for the class and skill, with share, ascendancies, support gems, items, median defences and reference characters.
+- **Meta**: poe.ninja PoE2 snapshot for the class and skill, with share, ascendancies, support gems, items by slot, median defences and reference characters.
 - **Game and tool version**: PoE2 patch notes and hotfixes up to today, the latest PoB-PoE2 release, what changed for this skill, and whether PoB calculates it natively.
 
 **Check which game every source covers.** Path of Exile 1 has gems, uniques and keystones with the same names and different numbers. Take numbers only from `poe.ninja/poe2/…`, `poe2db.tw`, PoE2 patch notes and the `PathOfBuilding-PoE2` repository, and look at the content as well as the address. A guide that does not state the game and the patch is not evidence. For every source in the report, state the game, patch and snapshot date.
@@ -101,7 +101,7 @@ Read [references/calculation.md](references/calculation.md) first; it has the wo
 3. **Baseline**: build the ladder consensus and save it. State all gains relative to it.
 4. **Optimise by measurement**: ascendancy, support gems, Spirit, weapon base, uniques, runes, jewels, permanent campaign choices, anoint, the tree, then defence and utility. Change one thing, measure, keep or revert, log. No measurement, no claim. Every search has a [limit](references/calculation.md#limits): five attempts at most, then take the best and go on.
 5. **Audit** with [references/audit.md](references/audit.md). A result that looks very good needs it most.
-6. **Gear sets and stages**: the optimised build is the realistic set. Derive the starter and ceiling sets and one build per stage from it, and run the item, campaign and recovery checks of the audit on each. Check the [route from the class start](references/progression.md) before freezing the trees. A second scheme gets the same steps only if the [rule for schemes](references/calculation.md#gear-sets) allows it.
+6. **Gear sets and stages**: the optimised build is the realistic set. Derive the starter and ceiling sets and one build per stage from it, and run the item, campaign and recovery checks of the audit on each. Measure the [mod priorities](references/calculation.md#gear-sets) of each set. Check the [route from the class start](references/progression.md) before freezing the trees. A second scheme gets the same steps only if the [rule for schemes](references/calculation.md#gear-sets) allows it.
 7. **Leveling**: skill gems and supports in order for each level bracket, and budget uniques verified for this build ([references/leveling-section.md](references/leveling-section.md)).
 
 Call `save_build` after every accepted step, with an absolute path: the server does not know your working directory. The engine holds one build in memory and loses it on a restart. Subagents may share it with you, so only one worker at a time may use the MCP server; parallel calculations need their own `pob-cli` process.
@@ -129,6 +129,7 @@ Read [references/output.md](references/output.md) for files, sections and the bu
 - [ ] a short campaign plan with a connected allocation order, the [Leveling section](references/leveling-section.md) and any refunds
 - [ ] a measurement log, and the results of both reviews
 - [ ] unique item recommendations, measured against a rare in the same slot
+- [ ] [gear recommendations](references/output.md#gear-recommendations) for each gear set
 - [ ] permanent campaign choices: act, quest, what to take, one measured number
 - [ ] a plain list, in the `.md` files, of what PoB does not calculate, and what the user will see differently in the PoB app
 - [ ] a short build page: final decisions, final numbers, a short measured comparison for each choice, import codes and sources. It is always a local `index.html`; if you are Claude and have an artifact tool, also publish it as a private artifact

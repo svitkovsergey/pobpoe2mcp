@@ -61,7 +61,7 @@ For each skill of the final build, ascendancy, Spirit and triggered skills inclu
 
 - **Numbers**: all profiles, damage by part, defence, recovery balance.
 - **How it works**: the rotation step by step, and what happens if a step is skipped; weapon sets; each layer of defence; the resources; mechanics without which the build cannot be played.
-- **Setup**: skills with their support gems (in `final_95.md` in [socketing order](#support-order); stages list them as socketed), Spirit, tree with the order of nodes, ascendancy with its order, items by slot with mods and tiers, runes, flasks, charms.
+- **Setup**: skills with their support gems (in `final_95.md` in [socketing order](#support-order); stages list them as socketed), Spirit, tree with the order of nodes, ascendancy with its order, items by slot as [gear recommendations](#gear-recommendations), runes, flasks, charms.
 - **Why**: the comparison for each choice (see [Reasons](#reasons)), and where it departs from the ladder. Say if a choice is forced by level, availability or a bug.
 - **Next** (stages only): what changed since the previous stage, and the next upgrades in order of gain for their cost.
 
@@ -102,6 +102,23 @@ This file is required even if the answer is "none". One row per slot and candida
 - Include popular uniques that turn out weaker, with the number. Players will ask about them.
 - Add a shopping list by stage. State only prices that you have looked up, with the date.
 
+## Gear recommendations
+
+One table for each gear set (starter, realistic, ceiling), on the page and, as the items of Setup, in `final_95.md`; the exact items stay in the `.xml`. The page opens on the realistic set, the main one. One row per slot: the weapons of each weapon set, off-hand, helmet, body armour, gloves, boots, belt, amulet and each ring; jewels, charms and flasks only if the set uses them, one row each.
+
+| Slot | Base or unique | Look for, in order | Why |
+|---|---|---|---|
+| `<slot>` | Rare `<base>` | `<mod family>` ~`<value>`, `<mod family>` ~`<value>`, `<resistance>` to the cap | +`<x>`% boss against `<next best base>` |
+| `<slot>` | `<unique>` (`<share or price>`, `<date>`) | `<the roll that matters>`, or – | −`<x>`% boss without it |
+| `<slot>` | Rare `<base>` | `<mod family>` ~`<value>`, … | `<base>` on `<n>` of `<N>` characters, `<date>` **(ladder)** |
+
+- **Base or unique**: what the set's `.xml` has in the slot. Where PoB measures no difference between bases, take the base most common on the ladder ([research.md](research.md#part-a-the-meta-on-poeninja)).
+- **Look for**: three to five mod families of that item, in the order of the [mod priorities](calculation.md#gear-sets); name the target that a defensive mod holds. Give rough values rounded from the set's item, not exact rolls; each must be a value that the base can roll at that item level.
+- **Why**: one short clause with one number in the boss profile: for a rare, the difference against the next best base, or what its first mod family adds if the bases do not differ; for a unique, the difference against the rare; or, where PoB cannot measure the choice, the ladder share or count with the date and **(ladder)**.
+- **Uniques** show availability next to the name: the share of the sample or a looked-up price, with the date. One that the realistic set depends on shows in Why what is lost without it, against a rare of the set's quality ([uniques.md](#unique-items-uniquesmd)).
+- **The ladder**: where its most common choice in a slot differs and PoB measures it worse, one line below the realistic table names those slots: "Ladder: `<choice>` on `<x>`% (`<date>`), here −`<y>`%; …". The other sets keep these in `final_95.md`.
+- **Starter** rows can be bought cheaply or found: common bases, low to middle tiers, a unique only if the build needs it, with its price. **Realistic** rows stay at the level of good ladder characters. **Ceiling** rows give the best-in-slot direction: best tiers and the strongest uniques.
+
 ## Build page
 
 One self-contained, interactive HTML file, `index.html` in the build folder, for someone who wants to play the build: final decisions, final numbers, and a short comparison for each choice. If a section can go without losing a decision or a number, leave it out.
@@ -110,7 +127,7 @@ One self-contained, interactive HTML file, `index.html` in the build folder, for
 2. **How to play**: the rotation and what must not be skipped.
 3. **Skills** with their support gems in the [socketing order](#support-order) of the final build, Spirit, weapon sets.
 4. **Tree and ascendancy** in the order of allocation.
-5. **Items** of the three gear sets by slot, and the upgrade order. Next to the headline: the result without the most expensive item. If there is a second scheme or an expensive variant, one comparison table and which to take at which budget.
+5. **Gear recommendations** for the three gear sets ([format](#gear-recommendations)), and the upgrade order. Next to the headline: the result without the most expensive item. If there is a second scheme or an expensive variant, one comparison table and which to take at which budget.
 6. **Unique items**: what to take and what to skip, one number each.
 7. **Progression** by act and stage, with the **permanent campaign choices** (act, quest, what to take, one number). Show the next passives, gem changes, resource requirements and gear upgrades for the selected step.
 8. **Assumptions** that could change a decision, and **what to check in the game**.

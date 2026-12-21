@@ -36,7 +36,8 @@ Read the visible instructions and any embedded character, tree and stage data. F
    - support gems of the skill with their shares, and those of every other skill the build may use, Spirit and ascendancy skills included: add the skill to the filter (`&skills=Cyclone%2CBlood+of+the+Arena`) and read the panel `<SKILL> LINKED GEMS` in the sidebar. Keep the class, ascendancy, main skill and level filter of the sample. Shares are of the filtered sample; a skill that the site lists under Main skills also narrows the sample, so note its count. Record the date;
    - setup and movement skills; Spirit skills; weapon types; keystones; ascendancy notables; anoints; jewels; uniques with their shares;
    - median Life or Energy Shield, EHP, resistances and movement speed of the top 100 by level, and the best values in the sample. Resistances, speed and maximum hit are hidden until you switch them on under Columns;
-   - the best weapon that someone actually wears; open 10 to 15 characters from the top by DPS. It limits what "realistic" may mean later.
+   - the best weapon that someone actually wears; open 10 to 15 characters from the top by DPS. It limits what "realistic" may mean later;
+   - gear by slot, for the [gear recommendations](output.md#gear-recommendations). In the `ITEMS` panel pick each slot in turn and record its uniques with their shares and the share of rares, such as "Rare Helmet 19%". The panel names rares by item class only and has no mod statistics. For each rare slot, filter on the rare (`&items=Rare+Helmet`) and open up to five characters from the top by level. In a browser tool, hovering the item shows its base, item level and mods; "Copy Path of Building item code" gives the same as text. Record each base with its count, and the mod families that most of those rares carry. Record the sample, the counts and the date, and call a count under three thin.
 
    The lists on the side load while you scroll; the page text holds only the first rows.
 4. Open three to seven characters, including the best by level and by EHP. Check the maximum hit too: some EHP values are conditional. Note support gems, items with mods, tree, ascendancy and weak spots. Keep the URLs as references. The character page offers a PoB import code; save one or two for the calculation. Do not load them here: Part B uses the engine at the same time.
@@ -91,6 +92,7 @@ End the file with:
 - weaknesses to fix;
 - contradictions to settle in PoB;
 - supports with shares for each skill that PoB may not calculate;
+- gear by slot: uniques and the share of rares, and the bases and mod families of the rares with their counts;
 - leveling skills and uniques that the guides name;
 - sources with game, patch and date.
 

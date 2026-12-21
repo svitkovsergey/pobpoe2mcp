@@ -165,6 +165,16 @@ Sword DPS is without runes. Long fight, clear and pessimistic averages are shown
 | Campaign | Every reward of acts 1–6 with the choices below, and the three Expedition Remnants |
 | Ascendancy | Pit Fighter, Karui Artefacts, Manifold Master, Weapon Mastery: Conviction, Bait and Switch |
 
+**Gear recommendations** for `final_95` ([format](output.md#gear-recommendations)). This run measured no mod priorities and read no bases from the ladder, so `<…>` marks what a run fills in; the other cells are measured above or in [section 7](#7-unique-items), as long fight averages, on PoB 0.27.0 unless marked. A run of its own uses the boss profile. The starter and ceiling tables have the same shape.
+
+| Slot | Base or unique | Look for, in order | Why |
+|---|---|---|---|
+| Weapon set 1 | Rare Greatsword | `<mod family>` ~`<value>`, … | Next best of 15 bases −18.7% (PoB 0.26.0) |
+| Weapon set 2 | Greentusk ×2 (64%, 2026-12-14) | – | +0.9% against a rare (PoB 0.26.0) |
+| Helmet | Blood Price (22%, 2026-12-14) | – | Required: skills cost Life; it costs about 5% EHP (PoB 0.26.0) |
+| Ring 1 | Berek's Grip (4%, 2026-12-14) | – | −19% without its Shocked Ground and Shock **(assumption)** |
+| Gloves | Rare `<base>` | `<mod family>` ~`<value>`, … | `<base>` on `<n>` of `<N>` characters, `<date>` **(ladder)** |
+
 **Supports of the other skills.** PoB measures little here: the setup skills only through their speed and Rage, the Spirit skills not at all. The rest comes from the ladder: poe.ninja, Conquerors of Wraeclast, Master at Arms with Cyclone, the site's default levels 90–98, 2,005 characters, 2026-12-21. For a skill that the site counts as a main skill, the sample is the characters that use it. Supports on these skills change no Spirit in PoB.
 
 | Skill | Supports, in socketing order | Why |
