@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.8.0 (2026-12-21)
+
+### Features
+
+- **skill**: Gear recommendations per gear set
+  ([`e4d1a65`](https://github.com/svitkovsergey/pobpoe2mcp/commit/e4d1a65a33243da24b924967c7ca786bb7652103))
+
+
 ## v0.7.0 (2026-12-20)
 
 ### Features
