@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.9.1 (2026-12-22)
+
+### Bug Fixes
+
+- **skill**: Show atlas node texts in English by default
+  ([`d166e0b`](https://github.com/svitkovsergey/pobpoe2mcp/commit/d166e0b607fdbd33e05d53a1dd09aa56852f6592))
+
+
 ## v0.9.0 (2026-12-22)
 
 ### Features
