@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.9.0 (2026-12-22)
+
+### Features
+
+- **skill**: Add poe2-atlas atlas tree planner
+  ([`193fa18`](https://github.com/svitkovsergey/pobpoe2mcp/commit/193fa18c9a6a3eaca8724d213e28a9d64ae4e289))
+
+
 ## v0.8.0 (2026-12-21)
 
 ### Features
