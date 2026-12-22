@@ -322,6 +322,29 @@ def check_commands(home: Path) -> None:
     check("the page loads nothing", not re.search(r'(?:src|href)="|url\(|@import|fetch\(', html))
     check("the page has the notice", "isn't affiliated with or endorsed by Grinding Gear Games in any way" in html)
 
+    check("sources open without target=_blank", "_blank" not in html)
+    node = payload["nodes"]["3"]
+    check("game text is English, the player's language is the second name",
+          node["name"] == "Gate's Watch?" and node["second"].startswith("РУ ")
+          and node["requires"] == ["Applies to Level 70+ Areas", "Requires opening the Gate"]
+          and "РУ" not in json.dumps([[n["stats"], n.get("options")] for n in payload["nodes"].values()], ensure_ascii=False))
+    check("no search description by default", "claude:search" not in html)
+
+    def rendered(**change) -> tuple[str, dict]:
+        page_html = atlas.render(json.loads(data_file.read_text(encoding="utf-8")), data_file.parent, good_plan() | change)
+        return page_html, json.loads(re.search(r"const T=(\{.*\}),IMAGES=", page_html)[1])["nodes"]
+
+    data_file = next(home.rglob("data.json"))
+    local = rendered(game_lang="ru")[1]
+    check("game_lang switches the game text",
+          local["3"]["name"].startswith("РУ ") and local["3"]["second"] == "Gate's Watch?"
+          and local["4"]["options"][0]["text"] == ["РУ 25% more Loot"])
+    other, nodes = rendered(lang="nl")
+    check("a page language without game text works", '<html lang="nl">' in other and "second" not in nodes["3"])
+    check("search description after the title",
+          '</title>\n<meta name="claude:search" content="A &quot;b&quot; &lt;c&gt;">\n' in rendered(search='A "b" <c>')[0])
+    check("game_lang needs its texts in the cache", "fetch --lang de" in error_of(rendered, game_lang="de"))
+
     output.unlink()
     plan.write_text(json.dumps({"trees": {"Core": {"order": ["3"]}}}), encoding="utf-8")
     code, text = run("render", str(plan), "-o", str(output))
@@ -332,6 +355,7 @@ def check_commands(home: Path) -> None:
             ("items", {"sections": [{"title": "T", "items": "x"}]}, "'items' must be a list"),
             ("table", {"sections": [{"title": "T", "table": [["a"]]}]}, "'table' needs"),
             ("sources", {"sources": ["https://x"]}, "'sources' must be"),
+            ("search", {"search": ["x"]}, "'search' must be a string"),
             ("fill", {"trees": {"Core": {"fill": "false"}}}, "'fill' must be")):
         plan.write_text(json.dumps(good_plan() | change), encoding="utf-8")
         check(f"a malformed {name} field gives a clear error", text in run("render", str(plan), "-o", str(output))[1])

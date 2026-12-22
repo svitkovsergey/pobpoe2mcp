@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{TITLE}}</title>
+<title>{{TITLE}}</title>{{SEARCH}}
 <style>
 :root{color-scheme:light;--bg:#f5f3ee;--card:#fff;--ink:#1f2226;--mut:#636a70;--line:#d9d5cb;--acc:#2f5f8f;--soft:#e6edf4;--gold:#8a6a1f}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#131518;--card:#1b1e22;--ink:#e7e5df;--mut:#9ba1a6;--line:#343a40;--acc:#8fbce8;--soft:#22303d;--gold:#dcb964}}
@@ -67,7 +67,7 @@ legal:"This product isn't affiliated with or endorsed by Grinding Gear Games in 
 trees:{Core:'Core',Incursion:"Atziri's Temple"}},
 ru:{all:'Все деревья',data:'данные загружены',search:'Найти узел или эффект…',points:'Потрачено очков',of:'из',taken:'Взято к этому моменту',later:'По плану позже',off:'Не в плане',own:'Уже взято',order:'Порядок',rest:'Не в плане',gift:'Бесплатные, открываются входом на уникальную карту',none:'Ничего не найдено.',small:'Малый узел',notable:'Значимый узел',choice:'Узел с выбором',start:'Начало',free:'бесплатно',step:'шаг',pick:'Взять',stale:'текст мог устареть',nopick:'вариант не выбран',zi:'Приблизить',zo:'Отдалить',fit:'Показать целиком',full:'На весь экран',canvas:'Дерево атласа. Те же узлы текстом в списке рядом.',src:'Источники',whole:'Весь план',after:'Дальше',
 legal:'Страница не связана с Grinding Gear Games и не одобрена ею. This product isn\'t affiliated with or endorsed by Grinding Gear Games in any way. Арт и тексты игры принадлежат Grinding Gear Games. Только для личного некоммерческого использования. Данные: RePoE, poe2db.',
-trees:{Core:'Основное',Incursion:"Atziri's Temple"}}};
+trees:{Incursion:"Atziri's Temple"}}};
 const P=T.plan,L={...UI.en,...UI[(document.documentElement.lang||'en')]||{},...P.ui||{}},N=T.nodes,$=id=>document.getElementById(id);
 const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
 const treeName=id=>L.trees[id]||id,isSmall=n=>n.type==='small',size={small:[64,110],notable:[98,150],choice:[128,217]};
@@ -122,7 +122,7 @@ function find(px,py){const X=(px-ox)/k,Y=(py-oy)/k,slack=6/k;let best=null,bd=1e
 
 // ---- tooltip
 const tip=$('tip');
-function fillTip(i){const n=N[i],p=place[i],o=chosen(i);tip.textContent='';tip.append(el('b','',n.name||n.type));if(n.en)tip.append(el('div','t',n.en));
+function fillTip(i){const n=N[i],p=place[i],o=chosen(i);tip.textContent='';tip.append(el('b','',n.name||n.type));if(n.second)tip.append(el('div','t',n.second));
   tip.append(el('div','t',[treeName(n.tree),L[n.type],n.free?L.free:'',p?(p.s?`${L.step} ${p.s}`:L.own):L.off].filter(Boolean).join(' · ')));
   for(const s of n.requires||[])tip.append(el('div','q',s));for(const s of n.stats)tip.append(el('div','',s));
   for(const v of n.options||[])tip.append(el('div',v===o?'o on':'o',v.text.join('; ')+(v.ok?'':` (${L.stale})`)));
@@ -152,12 +152,12 @@ $('full').onclick=()=>big(!view.classList.contains('big'));
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(view.classList.contains('big'))big(false);select(null)}});
 
 // ---- list
-function row(i){const n=N[i],p=place[i],o=chosen(i),t=el('span','',el('b','',n.name));if(n.en&&!isSmall(n))t.append(el('span','s',n.en));
+function row(i){const n=N[i],p=place[i],o=chosen(i),t=el('span','',el('b','',n.name));if(n.second&&!isSmall(n))t.append(el('span','s',n.second));
   for(const s of(n.requires||[]))t.append(el('span','q',s));t.append(el('span','s',n.stats.join('; ')));
   if(n.options&&p)t.append(el('span','c',o?`${L.pick}: ${o.text.join('; ')}${o.ok?'':` (${L.stale})`}`:L.nopick));
   if(why(i))t.append(el('span','y',why(i)));
   const b=el('button',(isSmall(n)?'small':'')+(p&&!taken(i)?' later':''),el('span','n',p&&p.s?String(p.s):'·'),t);b.dataset.i=i;b.onclick=()=>select(i,true);return b}
-const text=i=>{const n=N[i];return[n.name,n.en,...n.stats,...(n.requires||[]),...(n.options||[]).flatMap(o=>o.text),why(i)].join(' ').toLowerCase()};
+const text=i=>{const n=N[i];return[n.name,n.second,...n.stats,...(n.requires||[]),...(n.options||[]).flatMap(o=>o.text),why(i)].join(' ').toLowerCase()};
 function list(){const box=$('list'),q=$('q').value.trim().toLowerCase(),keep=i=>!q||text(i).includes(q);box.textContent='';hits=q?new Set:null;
   for(const t of T.trees){if(tab&&t.id!==tab)continue;const head=s=>el('h3','',(tab?'':treeName(t.id)+' · ')+s);
     const stages=(t.plan?.stages||[]).map(s=>({title:s.title,end:t.order.indexOf(String(s.until))+1}));
@@ -186,7 +186,7 @@ for(const b of['zi','zo','fit','full']){$(b).title=L[b];$(b).setAttribute('aria-
 for(const[id,name,n]of[['',L.all,''],...T.trees.map(t=>[t.id,treeName(t.id),t.max])]){const b=el('button','',name+' ',el('small','',String(n)));b.dataset.t=id;b.onclick=()=>open(id);$('tabs').append(b)}
 const grid=el('div','grid');for(const s of P.sections||[]){const b=el('section','',el('h2','',s.title||''));if(s.text)b.append(el('p','',s.text));if(s.items)b.append(el('ul','',...s.items.map(v=>el('li','',v))));
   if(s.table)b.append(el('div','tw',el('table','',el('thead','',el('tr','',...s.table.head.map(v=>el('th','',v)))),el('tbody','',...s.table.rows.map(r=>el('tr','',...r.map(v=>el('td','',v))))))));grid.append(b)}$('sections').append(grid);
-if((P.sources||[]).length){$('sources').append(L.src+': ');P.sources.forEach((s,i)=>{const safe=/^https?:/.test(s.url||''),a=el(safe?'a':'span','',s.title||s.url);if(safe){a.href=s.url;a.rel='noreferrer';a.target='_blank'}$('sources').append(i?', ':'',a,s.date?` (${s.date})`:'')})}
+if((P.sources||[]).length){$('sources').append(L.src+': ');P.sources.forEach((s,i)=>{const safe=/^https?:/.test(s.url||''),a=el(safe?'a':'span','',s.title||s.url);if(safe){a.href=s.url;a.rel='noreferrer'}$('sources').append(i?', ':'',a,s.date?` (${s.date})`:'')})}
 Promise.all(Object.entries(IMAGES).map(([p,src])=>new Promise(done=>{const m=new Image;m.onload=()=>{im[p]=m;done()};m.onerror=done;m.src=src}))).then(()=>{document.body.dataset.ready=1;redraw()});
 new ResizeObserver(()=>{const first=!W;resize();if(first)home()}).observe(view);open('');
 </script>

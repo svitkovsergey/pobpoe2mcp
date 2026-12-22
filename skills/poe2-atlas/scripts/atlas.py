@@ -420,6 +420,9 @@ def read_texts(plan: dict) -> None:
         entries = plan.get(field, [])
         if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
             raise AtlasError(f"'{field}' must be a list of objects")
+    for field in ("lang", "game_lang", "search"):
+        if not isinstance(plan.get(field, ""), str):
+            raise AtlasError(f"'{field}' must be a string")
     if not isinstance(plan.get("ui", {}), dict):
         raise AtlasError("'ui' must be an object")
     for section in plan.get("sections", []):
@@ -589,8 +592,10 @@ def route(data: dict, name: str, allocated: list[str], targets: list[str], limit
 # ---------------------------------------------------------------------- page
 def render(data: dict, folder: Path, plan: dict) -> str:
     lang = plan.get("lang", "en")
-    if lang not in data["langs"]:
-        raise AtlasError(f"no text in '{lang}' in the cache; run 'fetch --lang {lang}'")
+    game = plan.get("game_lang", "en")
+    if game not in data["langs"]:
+        raise AtlasError(f"no text in '{game}' in the cache; run 'fetch --lang {game}'")
+    second = lang if lang != game else "en"
     images, lost = {}, []
     for path in art_paths(data):
         file = art_file(folder, path)
@@ -603,15 +608,15 @@ def render(data: dict, folder: Path, plan: dict) -> str:
     nodes = {}
     for key, node in data["nodes"].items():
         item = {k: node[k] for k in ("tree", "type", "x", "y", "gx", "gy", "group", "orbit", "icon")}
-        item |= {"name": node["name"][lang], "stats": node["stats"][lang]}
-        if node["name"]["en"] != item["name"]:
-            item["en"] = node["name"]["en"]
+        item |= {"name": node["name"][game], "stats": node["stats"][game]}
+        if node["name"].get(second, item["name"]) != item["name"]:
+            item["second"] = node["name"][second]
         if node.get("free"):
             item["free"] = True
         if node.get("requires"):
-            item["requires"] = node["requires"][lang]
+            item["requires"] = node["requires"][game]
         if node.get("options"):
-            item["options"] = [{"id": o["id"], "text": o["text"][lang], "ok": o["confirmed"]} for o in node["options"]]
+            item["options"] = [{"id": o["id"], "text": o["text"][game], "ok": o["confirmed"]} for o in node["options"]]
         nodes[key] = item
     names = [name for name in plan["trees"]] + [name for name in data["trees"] if name not in plan["trees"]]
     trees = [{"id": name, **{k: data["trees"][name][k] for k in ("root", "points", "background", "start")},
@@ -623,7 +628,9 @@ def render(data: dict, folder: Path, plan: dict) -> str:
     def embed(value: object) -> str:
         return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
+    search = html.escape(plan.get("search", ""))
     parts = {"LANG": html.escape(lang), "TITLE": html.escape(str(plan.get("title") or "PoE2 atlas plan")),
+             "SEARCH": f'\n<meta name="claude:search" content="{search}">' if search else "",
              "DATA": embed(payload), "IMAGES": embed(images)}
     return re.sub(r"\{\{([A-Z]+)\}\}", lambda match: parts[match[1]], TEMPLATE.read_text(encoding="utf-8"))
 

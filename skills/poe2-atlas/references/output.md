@@ -21,6 +21,9 @@ One folder per plan. Final decisions and a short "why" only: no course of the re
 | `stages` | Two to four per tree, named after what the player reaches: "After the Gateway" |
 | `sections` | See below |
 | `sources` | Guides and data behind the decisions, with the date |
+| `search` | Optional, for a hosted page: what it is and other words to find it by. Written as `<meta name="claude:search">` |
+
+Keep the names of nodes, items, tablets, monsters and mechanics in English in all of these texts and in the README. `render` shows the node texts in English too, see [`game_lang`](data.md#plan).
 
 Sections, in this order, each only if it has content:
 

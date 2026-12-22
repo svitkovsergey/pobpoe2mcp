@@ -37,7 +37,7 @@ Only the **content to farm** is required. If it is missing, ask for exactly that
 | Priority | The order in which the user names the mechanics |
 | Progress | A fresh atlas. If the user names allocated nodes, plan from there. If they give only a number of spent points, ask which nodes they took |
 | Strength of the character | Average: rarity and frequency first, options that make monsters harder later |
-| Language of the deliverables | The user's. Keep game terms in English |
+| Language of the deliverables | The user's. Game terms and node texts stay in English; `game_lang` in the plan changes the node texts |
 
 If the user asks for content that PoE2 does not have, such as Delve, say so and offer the [closest match](references/mechanics.md#not-in-poe2).
 
