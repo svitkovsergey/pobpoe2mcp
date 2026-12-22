@@ -34,6 +34,7 @@ If poe2db moves its files to a new version folder, `fetch` fails with HTTP 404: 
 {
   "title": "Atlas: Ritual first",
   "lang": "en",
+  "search": "Optional: what the page is about, for the search of the host.",
   "league": "League name",
   "summary": "One short paragraph for the top of the page.",
   "trees": {
@@ -69,7 +70,8 @@ If poe2db moves its files to a new version folder, `fetch` fails with HTTP 404: 
 - `route` takes the shortest way to each target and avoids passing through a node with a requirement. Then it takes the remaining notables and choice nodes, those without a requirement first, and small nodes last. It sets `game` to the version of the data.
 - Free core nodes cost no point and unlock by entering a unique map. Leave them out.
 - All texts of the plan are shown as plain text.
-- The labels of the page exist in English and Russian. For another language add a top-level object `ui` to the plan; its keys are those of `UI.en` in `assets/page.html`. If `--lang` does not offer the language, keep `"lang": "en"` and write your own texts and `ui` in it.
+- `lang` is the language of the player: page labels and your own texts. Names, effects, requirements and options of the nodes are English; if `lang` is in the cache, the node name in that language is the second line and the search finds it too. For a player whose game client is not English, set `"game_lang"` to its language code.
+- The labels of the page exist in English and Russian. For another language add a top-level object `ui` to the plan; its keys are those of `UI.en` in `assets/page.html`.
 
 ## Layout
 
