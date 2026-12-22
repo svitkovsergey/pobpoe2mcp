@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+:root{color-scheme:light;--bg:#f5f3ee;--card:#fff;--ink:#1f2226;--mut:#636a70;--line:#d9d5cb;--acc:#2f5f8f;--soft:#e6edf4;--gold:#8a6a1f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#131518;--card:#1b1e22;--ink:#e7e5df;--mut:#9ba1a6;--line:#343a40;--acc:#8fbce8;--soft:#22303d;--gold:#dcb964}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#131518;--card:#1b1e22;--ink:#e7e5df;--mut:#9ba1a6;--line:#343a40;--acc:#8fbce8;--soft:#22303d;--gold:#dcb964}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:1500px;margin:0 auto;padding:24px 18px 48px}
+h1{font:700 clamp(28px,5vw,42px)/1.12 Georgia,"Times New Roman",serif;margin:0 0 6px;text-wrap:balance}
+h2{font:700 24px/1.25 Georgia,serif;margin:40px 0 12px}
+p{max-width:75ch;margin:0 0 12px}.mut{color:var(--mut);font-size:14px}a{color:var(--acc)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 12px;min-height:38px}
+button:hover{border-color:var(--acc)}button[aria-pressed=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tabs,.stages{display:flex;flex-wrap:wrap;gap:6px}.tabs{margin:16px 0 10px}.tabs small{opacity:.75}.stages{margin:0 0 10px}.stages button{font-size:14px;min-height:34px;padding:4px 10px}
+#work{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:14px;height:min(78vh,860px);min-height:460px}
+#view{position:relative;min-width:0;min-height:0;background:#07090b;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#view canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}#view canvas.drag{cursor:grabbing}
+#view.big{position:fixed;inset:0;height:auto;min-height:0;z-index:5;border:0;border-radius:0}
+#tools{position:absolute;right:8px;top:8px;display:flex;gap:6px}#tools button{background:#12161bd9;color:#e7e5df;border-color:#4a525a;min-width:38px;padding:4px 8px}
+#legend{position:absolute;left:0;bottom:0;padding:4px 12px 5px;background:#07090bcc;border-top-right-radius:6px;color:#c9cdd0;font-size:12.5px;display:flex;flex-wrap:wrap;gap:2px 14px;pointer-events:none;text-shadow:0 1px 2px #000}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;border:2px solid}
+#tip{position:absolute;display:none;max-width:min(380px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;background:#0c0e11f2;border:1px solid #7a6a45;border-radius:4px;color:#a9b4ee;font-size:14px;line-height:1.42;padding:9px 12px;pointer-events:none}
+#tip[data-pinned]{pointer-events:auto}#tip b{display:block;color:#ead7a4;font:700 16px/1.3 Georgia,serif}#tip div{margin-top:4px}
+#tip .t{color:#969ca1;font-size:12.5px;margin:0}#tip .q{color:#e39a83}#tip .o{color:#858b91;padding-left:18px;position:relative}#tip .o.on{color:#f0e3bb}#tip .o.on::before{content:"✓";position:absolute;left:0;color:#ead7a4}#tip .w{color:#d8d4c8;border-top:1px solid #3b3a35;padding-top:5px;margin-top:7px}
+#side{display:flex;flex-direction:column;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:8px}
+#side>div:not(#list){padding:10px 12px;border-bottom:1px solid var(--line)}#side input[type=search]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+#upto label{display:flex;justify-content:space-between;font-size:14px;font-variant-numeric:tabular-nums}#upto input{width:100%;accent-color:var(--acc);height:28px;margin:0}
+#list{flex:1;overflow:auto;margin:0;padding:0;list-style:none;overscroll-behavior:contain}
+#list h3{position:sticky;top:0;margin:0;padding:7px 12px;background:var(--soft);font-size:14px;z-index:1}
+#list button{display:flex;gap:6px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:7px 12px;background:none;font-size:14px;line-height:1.4}
+#list button:hover{background:var(--soft)}#list button.sel{box-shadow:inset 3px 0 var(--gold);background:var(--soft)}#list button.later{opacity:.55}
+#list .n{color:var(--mut);font-variant-numeric:tabular-nums;flex:0 0 28px}#list .small b{font-weight:400}#list .n+span{min-width:0}#list span span{display:block}#list .s{color:var(--mut);font-size:13px}#list .c{color:var(--acc)}#list .q{color:var(--gold);font-size:13px}#list .y{font-size:13px}
+#list .none{padding:16px 12px;color:var(--mut)}
+.note{margin-top:12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 32px}
+ul{padding-left:20px;max-width:75ch}li{margin:5px 0}.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:0 0 14px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-size:13px}tr:last-child td{border-bottom:0}
+footer{margin-top:44px;padding-top:14px;border-top:1px solid var(--line)}footer p{max-width:95ch}
+@media(max-width:900px){main{padding:18px 12px 40px}#work{grid-template-columns:minmax(0,1fr);height:auto}#view{height:62vh;min-height:340px}#list{max-height:65vh}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1><p class="mut" id="meta"></p><p id="intro"></p>
+<div class="tabs" id="tabs"></div>
+<div class="stages" id="stages"></div>
+<div id="work">
+  <div id="view"><canvas id="c" role="img"></canvas><div id="legend"></div>
+    <div id="tools"><button id="zi">+</button><button id="zo">−</button><button id="fit">⤢</button><button id="full">⛶</button></div>
+    <div id="tip"></div></div>
+  <div id="side"><div><input type="search" id="q"></div><div id="upto"><label for="r"><span id="rl"></span><output id="rv"></output></label><input type="range" id="r" min="0"></div><div id="list"></div></div>
+</div>
+<p class="note" id="note"></p>
+<div id="sections"></div>
+<footer><p class="mut" id="sources"></p><p class="mut" id="legal"></p></footer>
+</main>
+<script>
+const T={{DATA}},IMAGES={{IMAGES}};
+const UI={en:{all:'All trees',data:'data fetched on',search:'Find a node or effect…',points:'Points spent',of:'of',taken:'Taken by this point',later:'Planned later',off:'Not in the plan',own:'Already allocated',order:'Order',rest:'Not in the plan',gift:'Free, unlocked by entering a unique map',none:'Nothing found.',small:'Small node',notable:'Notable',choice:'Choice node',start:'Start',free:'free',step:'step',pick:'Take',stale:'text may be out of date',nopick:'no option chosen',zi:'Zoom in',zo:'Zoom out',fit:'Show the whole tree',full:'Full screen',canvas:'Atlas passive tree. The list beside it has the same nodes as text.',src:'Sources',whole:'Whole plan',after:'After that',
+legal:"This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Art and texts of the game belong to Grinding Gear Games. For personal, non-commercial use. Data: RePoE, poe2db.",
+trees:{Core:'Core',Incursion:"Atziri's Temple"}},
+ru:{all:'Все деревья',data:'данные загружены',search:'Найти узел или эффект…',points:'Потрачено очков',of:'из',taken:'Взято к этому моменту',later:'По плану позже',off:'Не в плане',own:'Уже взято',order:'Порядок',rest:'Не в плане',gift:'Бесплатные, открываются входом на уникальную карту',none:'Ничего не найдено.',small:'Малый узел',notable:'Значимый узел',choice:'Узел с выбором',start:'Начало',free:'бесплатно',step:'шаг',pick:'Взять',stale:'текст мог устареть',nopick:'вариант не выбран',zi:'Приблизить',zo:'Отдалить',fit:'Показать целиком',full:'На весь экран',canvas:'Дерево атласа. Те же узлы текстом в списке рядом.',src:'Источники',whole:'Весь план',after:'Дальше',
+legal:'Страница не связана с Grinding Gear Games и не одобрена ею. This product isn\'t affiliated with or endorsed by Grinding Gear Games in any way. Арт и тексты игры принадлежат Grinding Gear Games. Только для личного некоммерческого использования. Данные: RePoE, poe2db.',
+trees:{Core:'Основное',Incursion:"Atziri's Temple"}}};
+const P=T.plan,L={...UI.en,...UI[(document.documentElement.lang||'en')]||{},...P.ui||{}},N=T.nodes,$=id=>document.getElementById(id);
+const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
+const treeName=id=>L.trees[id]||id,isSmall=n=>n.type==='small',size={small:[64,110],notable:[98,150],choice:[128,217]};
+
+// ---- plan state: where every node stands in the order of its tree
+const place={};let sel=null,tab='',hits=null;
+for(const t of T.trees){const p=t.plan||{};t.order=(p.order||[]).map(String);t.own=(p.allocated||[]).map(String);
+  t.cost=[0];for(const i of t.order)t.cost.push(t.cost.at(-1)+(N[i].free?0:1));
+  t.ownCost=t.own.filter(i=>!N[i].free).length;t.max=p.points??t.points;t.now=t.order.length;
+  t.own.forEach(i=>place[i]={t,s:0});t.order.forEach((i,k)=>place[i]={t,s:k+1});place[t.root]={t,s:0}}
+const tree=()=>T.trees.find(t=>t.id===tab),inPlan=i=>i in place,taken=i=>inPlan(i)&&place[i].s<=place[i].t.now;
+const chosen=i=>{const n=N[i],c=((place[i]||{}).t?.plan?.choices||{})[i];return(n.options||[]).find(o=>String(o.id)===String(c))};
+const why=i=>((place[i]||{}).t?.plan?.notes||{})[i];
+
+// ---- drawing
+const cv=$('c'),x=cv.getContext('2d'),view=$('view'),im={},round={};let k=.1,ox=0,oy=0,W=0,H=0,dpr=1,raf=0;
+const redraw=()=>{raf||=requestAnimationFrame(()=>{raf=0;draw()})};
+function resize(){dpr=Math.min(devicePixelRatio||1,2);const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
+  if(W){ox+=(w-W)/2;oy+=(h-H)/2}W=w;H=h;cv.width=W*dpr;cv.height=H*dpr;redraw()}
+const picture=(path,cx,cy,w)=>{const m=im[path];if(m){const h=w*m.naturalHeight/m.naturalWidth;x.drawImage(m,cx-w/2,cy-h/2,w,h)}};
+function icon(path){if(round[path]||!im[path])return round[path];const c=document.createElement('canvas'),s=c.width=c.height=im[path].naturalWidth,g=c.getContext('2d');
+  g.beginPath();g.arc(s/2,s/2,s/2,0,7);g.clip();g.drawImage(im[path],0,0,s,s);return round[path]=c}
+function line(a,b,o){const r=T.radii[Math.abs(o)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);let cx,cy,R=0;
+  if(o&&r&&d<2*r){const p=Math.sqrt(r*r-d*d/4)*Math.sign(o);cx=a.x+dx/2+p*dy/d;cy=a.y+dy/2-p*dx/d;R=r}
+  else if(!o&&a.group===b.group&&a.orbit===b.orbit&&a.orbit){cx=a.gx;cy=a.gy;R=T.radii[a.orbit]}
+  x.beginPath();if(R){const s=Math.atan2(a.y-cy,a.x-cx),e=Math.atan2(b.y-cy,b.x-cx);x.arc(cx,cy,R,s,e,((e-s+2*Math.PI)%(2*Math.PI))>Math.PI)}
+  else{x.moveTo(a.x,a.y);x.lineTo(b.x,b.y)}x.stroke()}
+const COL=['#474f55','#8a7742','#7fb8f0'];
+function draw(){x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle='#07090b';x.fillRect(0,0,W,H);x.setTransform(k*dpr,0,0,k*dpr,ox*dpr,oy*dpr);x.imageSmoothingQuality='high';
+  for(const t of T.trees.slice().sort((a,b)=>b.background.w-a.background.w))picture(t.background.art,t.background.x,t.background.y,t.background.w);
+  const level=i=>taken(i)?2:inPlan(i)?1:0;x.lineCap='round';
+  for(const pass of[0,1,2])for(const[a,b,o]of T.edges){const l=Math.min(level(a),level(b));if(l!==pass)continue;
+    x.strokeStyle='#000b';x.lineWidth=l===2?24:18;line(N[a],N[b],o);x.strokeStyle=COL[l];x.lineWidth=l===2?12:8;line(N[a],N[b],o)}
+  for(const t of T.trees)picture(t.start,N[t.root].x,N[t.root].y,150);
+  for(const i in N){const n=N[i];if(n.type==='start')continue;const on=taken(i),[w,f]=size[n.type],m=icon(n.icon);
+    if(m)x.drawImage(m,n.x-w/2,n.y-w/2,w,w);if(!on){x.fillStyle=inPlan(i)?'#0007':'#000a';x.beginPath();x.arc(n.x,n.y,w/2,0,7);x.fill()}
+    picture(T.frames[n.type][on?1:0],n.x,n.y,f)}
+  const px=1/k;for(const i in N){const n=N[i],p=place[i];if(n.type==='start')continue;const f=size[n.type][1];
+    if(i===sel||hits&&hits.has(i)){x.strokeStyle=i===sel?'#fff':'#ffd86b';x.lineWidth=Math.max(8,2.5*px);x.beginPath();x.arc(n.x,n.y,f/2+6,0,7);x.stroke()}
+    const s=Math.min(Math.max(12*px,26),f*.44);if(p&&p.s&&s*k>=7.5){const X=n.x+f*.36,Y=n.y+f*.36,q=String(p.s);x.font=`600 ${s}px "Segoe UI",system-ui,sans-serif`;
+      const w=Math.max(x.measureText(q).width+s*.6,s*1.3);x.fillStyle='#0b0d10e6';x.strokeStyle=taken(i)?'#7fb8f0':'#8a7742';x.lineWidth=s*.09;x.beginPath();x.roundRect(X-w/2,Y-s*.65,w,s*1.3,s*.65);x.fill();x.stroke();
+      x.fillStyle=taken(i)?'#fff':'#c9b988';x.textAlign='center';x.textBaseline='middle';x.fillText(q,X,Y+s*.05)}}
+  if(sel&&tip.dataset.pinned)putTip(sel)}
+
+// ---- view
+function fit(keys,pad=230){const v=keys.map(i=>N[i]);if(!v.length||!W)return;const xs=v.map(n=>n.x),ys=v.map(n=>n.y),a=Math.min(...xs)-pad,b=Math.max(...xs)+pad,c=Math.min(...ys)-pad,d=Math.max(...ys)+pad;
+  k=Math.min(W/(b-a),H/(d-c),1);ox=W/2-(a+b)/2*k;oy=H/2-(c+d)/2*k;redraw()}
+const home=()=>fit(Object.keys(N).filter(i=>!tab||N[i].tree===tab));
+function zoom(f,cx=W/2,cy=H/2){const n=Math.max(.03,Math.min(2.2,k*f)),q=n/k;ox=cx-(cx-ox)*q;oy=cy-(cy-oy)*q;k=n;redraw()}
+const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function find(px,py){const X=(px-ox)/k,Y=(py-oy)/k,slack=6/k;let best=null,bd=1e9;for(const i in N){const n=N[i];if(n.type==='start')continue;const d=Math.hypot(n.x-X,n.y-Y);if(d<size[n.type][1]/2+slack&&d<bd){best=i;bd=d}}return best}
+
+// ---- tooltip
+const tip=$('tip');
+function fillTip(i){const n=N[i],p=place[i],o=chosen(i);tip.textContent='';tip.append(el('b','',n.name||n.type));if(n.en)tip.append(el('div','t',n.en));
+  tip.append(el('div','t',[treeName(n.tree),L[n.type],n.free?L.free:'',p?(p.s?`${L.step} ${p.s}`:L.own):L.off].filter(Boolean).join(' · ')));
+  for(const s of n.requires||[])tip.append(el('div','q',s));for(const s of n.stats)tip.append(el('div','',s));
+  for(const v of n.options||[])tip.append(el('div',v===o?'o on':'o',v.text.join('; ')+(v.ok?'':` (${L.stale})`)));
+  if(why(i))tip.append(el('div','w',why(i)))}
+function putTip(i){const n=N[i],r=size[n.type][1]/2*k+10,sx=n.x*k+ox,sy=n.y*k+oy;tip.style.display=sx<-r||sy<-r||sx>W+r||sy>H+r?'none':'block';
+  const w=tip.offsetWidth,h=tip.offsetHeight;let X=sx+r,Y=sy-h/3;if(X+w>W-8)X=sx-r-w;if(X<8){X=(W-w)/2;Y=sy+r+h<H-8?sy+r:sy-r-h}
+  tip.style.left=Math.max(8,Math.min(X,W-w-8))+'px';tip.style.top=Math.max(8,Math.min(Y,H-h-8))+'px'}
+const hideTip=()=>{tip.style.display='none';delete tip.dataset.pinned};tip.onclick=()=>select(null);
+function select(i,center){sel=i;if(!i){hideTip()}else{fillTip(i);tip.dataset.pinned=1;if(center){k=Math.max(k,Math.min(.45,W/1500));ox=W/2-N[i].x*k;oy=H/2-N[i].y*k;const v=view.getBoundingClientRect();if(v.top<0||v.bottom>innerHeight)view.scrollIntoView({block:'nearest'})}putTip(i)}
+  for(const b of $('list').querySelectorAll('button'))b.classList.toggle('sel',b.dataset.i===i);
+  if(i&&!center){const b=$('list').querySelector('.sel');if(b){const l=$('list');l.scrollTop+=b.getBoundingClientRect().top-l.getBoundingClientRect().top-60}}redraw()}
+
+// ---- mouse, touch, keyboard
+const down=new Map;let moved=0,pinch=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);down.set(e.pointerId,at(e));if(down.size===1)moved=0;pinch=0;cv.classList.add('drag')};
+cv.onpointermove=e=>{const p=at(e),q=down.get(e.pointerId);
+  if(!q){if(tip.dataset.pinned)return;const i=find(...p);cv.style.cursor=i?'pointer':'';if(i){fillTip(i);putTip(i)}else hideTip();return}
+  if(down.size===1){ox+=p[0]-q[0];oy+=p[1]-q[1];moved+=Math.hypot(p[0]-q[0],p[1]-q[1]);if(moved>4&&!tip.dataset.pinned)hideTip();down.set(e.pointerId,p);redraw();return}
+  const mid=()=>{const[a,b]=[...down.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])]},a=mid();down.set(e.pointerId,p);const b=mid();
+  ox+=b[0]-a[0];oy+=b[1]-a[1];moved=99;if(a[2]>0)zoom(b[2]/a[2],b[0],b[1])};
+const up=e=>{if(!down.delete(e.pointerId))return;if(!down.size)cv.classList.remove('drag');if(e.type==='pointerup'&&!down.size&&moved<=6)select(find(...at(e)))};
+cv.onpointerup=cv.onpointercancel=up;cv.onpointerleave=()=>{if(!down.size&&!tip.dataset.pinned)hideTip()};
+cv.addEventListener('wheel',e=>{e.preventDefault();if(!tip.dataset.pinned)hideTip();zoom(Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)),...at(e))},{passive:false});
+$('zi').onclick=()=>zoom(1.35);$('zo').onclick=()=>zoom(1/1.35);$('fit').onclick=home;
+const big=on=>{view.classList.toggle('big',on);$('full').setAttribute('aria-pressed',on);resize()};
+$('full').onclick=()=>big(!view.classList.contains('big'));
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(view.classList.contains('big'))big(false);select(null)}});
+
+// ---- list
+function row(i){const n=N[i],p=place[i],o=chosen(i),t=el('span','',el('b','',n.name));if(n.en&&!isSmall(n))t.append(el('span','s',n.en));
+  for(const s of(n.requires||[]))t.append(el('span','q',s));t.append(el('span','s',n.stats.join('; ')));
+  if(n.options&&p)t.append(el('span','c',o?`${L.pick}: ${o.text.join('; ')}${o.ok?'':` (${L.stale})`}`:L.nopick));
+  if(why(i))t.append(el('span','y',why(i)));
+  const b=el('button',(isSmall(n)?'small':'')+(p&&!taken(i)?' later':''),el('span','n',p&&p.s?String(p.s):'·'),t);b.dataset.i=i;b.onclick=()=>select(i,true);return b}
+const text=i=>{const n=N[i];return[n.name,n.en,...n.stats,...(n.requires||[]),...(n.options||[]).flatMap(o=>o.text),why(i)].join(' ').toLowerCase()};
+function list(){const box=$('list'),q=$('q').value.trim().toLowerCase(),keep=i=>!q||text(i).includes(q);box.textContent='';hits=q?new Set:null;
+  for(const t of T.trees){if(tab&&t.id!==tab)continue;const head=s=>el('h3','',(tab?'':treeName(t.id)+' · ')+s);
+    const stages=(t.plan?.stages||[]).map(s=>({title:s.title,end:t.order.indexOf(String(s.until))+1}));
+    const groups=[[L.own,t.own]];let from=0;for(const s of stages){groups.push([s.title,t.order.slice(from,s.end)]);from=Math.max(from,s.end)}
+    groups.push([stages.length&&from<t.order.length?L.after:L.order,t.order.slice(from)]);
+    const rest=Object.keys(N).filter(i=>N[i].tree===t.id&&N[i].type!=='start'&&!inPlan(i));groups.push([L.gift,rest.filter(i=>N[i].free)],[L.rest,rest.filter(i=>!N[i].free)]);
+    for(const[title,ids]of groups){const show=ids.filter(keep);if(!show.length)continue;box.append(head(title));for(const i of show){hits?.add(i);box.append(row(i))}}}
+  if(!box.childElementCount)box.append(el('div','none',L.none));redraw()}
+$('q').oninput=()=>{list();if(hits&&hits.size&&hits.size<60)fit([...hits],420)};
+function setStep(t,n){t.now=n;$('r').value=n;$('rv').textContent=`${t.ownCost+t.cost[n]} ${L.of} ${t.max}`;
+  for(const b of $('stages').children)b.setAttribute('aria-pressed',+b.dataset.n===n);
+  for(const b of $('list').querySelectorAll('button'))b.classList.toggle('later',inPlan(b.dataset.i)&&!taken(b.dataset.i));redraw()}
+$('r').oninput=()=>setStep(tree(),+$('r').value);
+function open(id){tab=id;select(null);for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===id);
+  const t=tree(),box=$('stages');box.textContent='';$('upto').hidden=!t||!t.order.length;$('note').textContent=t?.plan?.note||'';
+  if(t&&t.order.length){$('r').max=t.order.length;const s=(t.plan.stages||[]).map(s=>[s.title,t.order.indexOf(String(s.until))+1]);
+    if(s.length&&s.at(-1)[1]<t.order.length)s.push([L.whole,t.order.length]);
+    for(const[title,n]of s){const b=el('button','',`${title} · ${t.ownCost+t.cost[n]}`);b.dataset.n=n;b.onclick=()=>setStep(t,n);box.append(b)}setStep(t,t.now)}
+  list();home()}
+
+// ---- page
+$('title').textContent=document.title;$('meta').textContent=['Path of Exile 2 '+T.game,P.league,`${L.data} ${T.fetched}`].filter(Boolean).join(' · ');
+$('intro').textContent=P.summary||'';$('q').placeholder=L.search;$('q').setAttribute('aria-label',L.search);$('rl').textContent=L.points;$('legal').textContent=L.legal;cv.setAttribute('aria-label',L.canvas);
+for(const b of['zi','zo','fit','full']){$(b).title=L[b];$(b).setAttribute('aria-label',L[b])}
+[['#7fb8f0',L.taken],['#8a7742',L.later],['#474f55',L.off]].forEach(([c,s])=>{const i=el('i');i.style.borderColor=c;$('legend').append(el('span','',i,s))});
+for(const[id,name,n]of[['',L.all,''],...T.trees.map(t=>[t.id,treeName(t.id),t.max])]){const b=el('button','',name+' ',el('small','',String(n)));b.dataset.t=id;b.onclick=()=>open(id);$('tabs').append(b)}
+const grid=el('div','grid');for(const s of P.sections||[]){const b=el('section','',el('h2','',s.title||''));if(s.text)b.append(el('p','',s.text));if(s.items)b.append(el('ul','',...s.items.map(v=>el('li','',v))));
+  if(s.table)b.append(el('div','tw',el('table','',el('thead','',el('tr','',...s.table.head.map(v=>el('th','',v)))),el('tbody','',...s.table.rows.map(r=>el('tr','',...r.map(v=>el('td','',v))))))));grid.append(b)}$('sections').append(grid);
+if((P.sources||[]).length){$('sources').append(L.src+': ');P.sources.forEach((s,i)=>{const safe=/^https?:/.test(s.url||''),a=el(safe?'a':'span','',s.title||s.url);if(safe){a.href=s.url;a.rel='noreferrer';a.target='_blank'}$('sources').append(i?', ':'',a,s.date?` (${s.date})`:'')})}
+Promise.all(Object.entries(IMAGES).map(([p,src])=>new Promise(done=>{const m=new Image;m.onload=()=>{im[p]=m;done()};m.onerror=done;m.src=src}))).then(()=>{document.body.dataset.ready=1;redraw()});
+new ResizeObserver(()=>{const first=!W;resize();if(first)home()}).observe(view);open('');
+</script>
+</body>
+</html>

@@ -11,14 +11,14 @@ Requirements:
 
 ### Claude Code
 
-- Install the plugin; it contains the server and the [skill](#skill). Run these commands one at a time:
+- Install the plugin; it contains the server and the [skills](#skills). Run these commands one at a time:
 
   ```
   /plugin marketplace add svitkovsergey/pobpoe2mcp
   /plugin install pobpoe2mcp@pobpoe2mcp
   ```
 
-- Restart Claude Code and call the skill: `/pobpoe2mcp:poe2-build 'Duelist' 'Cyclone'`.
+- Restart Claude Code and call a skill: `/pobpoe2mcp:poe2-build 'Duelist' 'Cyclone'` or `/pobpoe2mcp:poe2-atlas 'Delirium, Abyss, Ritual'`.
 
 ### Other agents (example: Codex)
 
@@ -37,18 +37,18 @@ These steps follow the Codex documentation and are not tested yet.
    tool_timeout_sec = 330
    ```
 
-3. Copy the skill:
+3. Copy the skills:
 
    ```powershell
    git clone --depth 1 https://github.com/svitkovsergey/pobpoe2mcp "$env:TEMP\pobpoe2mcp"
    New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
-   Copy-Item -Recurse -Force "$env:TEMP\pobpoe2mcp\skills\poe2-build" "$HOME\.agents\skills"
+   Copy-Item -Recurse -Force "$env:TEMP\pobpoe2mcp\skills\*" "$HOME\.agents\skills"
    Remove-Item -Recurse -Force "$env:TEMP\pobpoe2mcp"
    ```
 
-4. Restart Codex and call the skill: `$poe2-build Duelist Cyclone`.
+4. Restart Codex and call a skill: `$poe2-build Duelist Cyclone` or `$poe2-atlas Delirium, Abyss, Ritual`.
 
-Any other MCP client: copy [skills/poe2-build](skills/poe2-build) from this repository into its skills directory, if it has one, and add this server entry (for Claude Code without the plugin: `.mcp.json` in your project):
+Any other MCP client: copy the folders in [skills](skills) from this repository into its skills directory, if it has one, and add this server entry (for Claude Code without the plugin: `.mcp.json` in your project):
 
 ```json
 {
@@ -73,7 +73,7 @@ uvx --from git+https://github.com/svitkovsergey/pobpoe2mcp pob-cli setup
 
 ### Differences by agent
 
-- **Build page**: always a local interactive `index.html`. Claude also publishes it as a private artifact if it has an artifact tool.
+- **Build page and atlas page**: always a local interactive `index.html`. Claude also publishes it as a private artifact if it has an artifact tool.
 - **[Environment variables](#path-of-building-version)**:
   - Claude Code plugin: the `env` object of `settings.json`
   - Codex: `[mcp_servers.pob.env]` in `config.toml`
@@ -82,12 +82,12 @@ uvx --from git+https://github.com/svitkovsergey/pobpoe2mcp pob-cli setup
 ### Update
 
 - **Claude Code plugin**: `/plugin marketplace update pobpoe2mcp`, then **Update now** for the plugin in `/plugin`, then restart Claude Code. It updates when the version changes, not on every commit.
-- **Codex and others**: change the tag if you set one, copy the skill again and restart the client.
+- **Codex and others**: change the tag if you set one, copy the skills again and restart the client.
 
 ## Features
 
 - 25 tools, plus `eval_lua` for debugging: passive tree, gems, items, config, stats, node power, weapon sets, rotations, comparison of variants, tree search, import and export.
-- Includes an agent skill that plans a complete build, from meta research to import codes.
+- Includes two agent skills: one plans a complete build, from meta research to import codes; the other plans the endgame atlas trees.
 - Downloads and verifies Path of Building on first use.
 - Calculates the average DPS of a rotation for skills with several parts; a Cyclone profile is included.
 - Fills gaps in PoB's PoE2 1.0 data in memory, without changing PoB's files.
@@ -104,7 +104,7 @@ Environment variables ([where to set them](#differences-by-agent)):
 |---|---|---|
 | `POB_VERSION` | PoB release to use | `0.27.0` |
 | `POB_DIR` | Your own PoB directory; nothing is downloaded. Copy `HeadlessWrapper.lua` and `_SimpleGraphic.def.lua` into it from `src` of the same PoB release tag | |
-| `POB_MCP_HOME` | Cache for PoB and logs | `~/.cache/pobpoe2mcp` |
+| `POB_MCP_HOME` | Cache for PoB, logs and atlas data | `~/.cache/pobpoe2mcp` |
 | `POB_MCP_DATA` | Directory for `engine.log` | `data` in `POB_MCP_HOME` |
 | `POB_MCP_TIMEOUT` | Seconds per engine call | `300` |
 | `POB_MCP_EVAL` | `1` offers `eval_lua` over MCP | |
@@ -149,11 +149,13 @@ pob-cli run step.json --build my.xml --save my.xml
 
 `run` executes a JSON list of `{"tool": ..., "args": {...}}` in one engine process. `--build` loads a build before the calls, `--save` saves it afterwards. Clone the repository to run the [examples](examples).
 
-## Skill
+## Skills
 
-Call it as shown under [Install](#install), or ask for a PoE2 build in plain words.
+Call them as shown under [Install](#install), or ask for a PoE2 build or an atlas plan in plain words.
 
-The skill researches the current meta and patch, measures every choice in PoB, audits the result and delivers layouts for each level stage, three gear sets, import codes and a build page. [A Cyclone Duelist](skills/poe2-build/references/example-cyclone-duelist.md) is a complete example.
+**`poe2-build`** researches the current meta and patch, measures every choice in PoB, audits the result and delivers layouts for each level stage, three gear sets, import codes and a build page. [A Cyclone Duelist](skills/poe2-build/references/example-cyclone-duelist.md) is a complete example.
+
+**`poe2-atlas`** takes the content you want to farm and plans the atlas passive trees: the order of allocation in each tree, the option in every choice node, tablets and waystones. It delivers one HTML page with all seven trees in the in-game art, tooltips and a searchable list. It does not use the `pob` server or Path of Building, only uv. Tree data and art are downloaded on first use from [RePoE](https://github.com/repoe-fork/poe2) and [poe2db](https://poe2db.tw) and take about 2 MB in the cache; they belong to Grinding Gear Games and are for personal, non-commercial use, so keep the pages private.
 
 ## Rotations
 
@@ -175,10 +177,10 @@ pob-cli call rotation_dps profile=cyclone scenario=boss_opening --build my.xml
 
 ## Versions
 
-Server, plugin and skill share one version, with a git tag `vX.Y.Z`. `engine_info` returns it as `serverVersion`; [CHANGELOG.md](CHANGELOG.md) lists the changes.
+Server, plugin and skills share one version, with a git tag `vX.Y.Z`. `engine_info` returns it as `serverVersion`; [CHANGELOG.md](CHANGELOG.md) lists the changes.
 
 - **Minor**: new features, changed numbers or a new pinned PoB release.
-- **Patch**: fixes, including corrections to the skill.
+- **Patch**: fixes, including corrections to the skills.
 
 Versions 0.x do not promise backward compatibility. How a version is made: [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -196,9 +198,10 @@ uv run python tests/search_checks.py
 uv run python tests/progression_checks.py
 uv run python tests/support_checks.py
 uv run python tests/tree_checks.py
+uv run python tests/atlas_checks.py
 ```
 
-The numbers in the tests are those of PoB 0.27.0.
+The numbers in the tests are those of PoB 0.27.0. `atlas_checks.py` needs neither PoB nor a network.
 
 ## License
 
