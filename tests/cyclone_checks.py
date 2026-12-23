@@ -26,6 +26,7 @@ ATTRS = "+300 to Strength\n+300 to Dexterity"
 BASE_CFG = {"enemyArmour": 0}
 SWORD_2H = "Rarity: Normal\nGreatsword"
 EXAMPLE = Path(__file__).parents[1] / "skills/poe2-build/assets/cyclone-final_95.pob.txt"
+CYCLONE = Path(__file__).parents[1] / "src/pob_mcp/profiles/cyclone.json"
 WMIN, WMAX, WAPS = 81, 190, 1.0   # native base (poe2db.tw/us/Greatsword)
 
 # name, extra config, expected factor on spin TotalDPS (None = only report), expected speed factor, note
@@ -234,6 +235,11 @@ def main() -> int:
                                                                    {"name": "blast", "stat_set": 2, "output": "AverageDamage", "interval_s": 2}]}, window_s=4)
         exp = stats(t)["TotalDPS"] + e["parts"]["blast"]["perHit"] / 2
         check("rotation: inline profile for another skill", abs(e["rotationAverageDps"] - exp) < 1, f"{e['rotationAverageDps']} vs {exp:.1f}")
+        t.new_build("Sorceress", level=90)
+        t.set_skills([{"skill": "Fireball", "level": 20, "supports": ["Burgeon II"]}])
+        t.set_config(values={"multiplierChannelling": 2})
+        got = t.rotation_dps({"skill_id": "FireballPlayer", "parts": [{"name": "hit", "stat_set": 1, "output": "TotalDPS"}]}, window_s=6)
+        check("rotation: no ramp-up for a support PoB rejects", got["assumptions"]["extraMore"] == [] and got["rotationAverageDps"] > 0, str(got["assumptions"]["extraMore"]))
         # a combo skill (two normal strikes, then a third at half speed) with the profile of the skill's rotation-profiles.md
         t.new_build("Monk", level=90)
         staff = "Rarity: Rare\nTest Staff\nStriking Quarterstaff\nItem Level: 80\n100% increased Physical Damage\nAdds 20 to 40 Physical Damage"
@@ -286,6 +292,25 @@ def main() -> int:
         check("rotation: a long fight restarts Burgeon and has the overhead of every cycle",
               any(e["name"] == "Burgeon II ramp-up" for e in long["assumptions"]["extraMore"]) and long["rotation"]["overhead"] == opening["rotation"]["overhead"],
               str(long["assumptions"]["extraMore"]) + str(long["rotation"]["overhead"]))
+        # ramp-ups do not depend on opening_s or overhead
+        profile = json.loads(CYCLONE.read_text(encoding="utf-8"))
+        ramps = opening["assumptions"]["extraMore"]
+        for name, keys in {"without opening_s": ["opening_s"], "without overhead": ["overhead"], "without both": ["opening_s", "overhead"]}.items():
+            bare = {**profile, "scenarios": {"boss": {k: v for k, v in profile["scenarios"]["boss"].items() if k not in keys}}}
+            got = t.rotation_dps(bare, scenario="boss")["assumptions"]["extraMore"]
+            check(f"rotation: ramp-ups {name}", len(ramps) == 2 and got == ramps, f"{got} vs {ramps}")
+        got = t.rotation_dps(bare, scenario="boss", config={"momentumDamage": False, "multiplierChannelling": 1.5})["assumptions"]["extraMore"]
+        check("rotation: no ramp-up for Momentum off and a Burgeon average of the user", got == [], str(got))
+        expected = t.rotation_dps(bare, scenario="boss")["rotationAverageDps"]
+        for name, extra in {"every part": {}, "one part": {"applies_to": ["spin"]}}.items():
+            given = t.rotation_dps(bare, scenario="boss", extra_more=[{"name": "burgeon by hand", "more_pct": -7.14, **extra}])
+            check(f"rotation: a manual ramp-up of {name} replaces the calculated one, with a warning",
+                  abs(given["rotationAverageDps"] / expected - 1) < 1e-4 and any("burgeon by hand" in w for w in given["warnings"]),
+                  f"{given['rotationAverageDps']} vs {expected}; {given['warnings']}")
+        plain = t.rotation_dps(bare, scenario="boss", modes=[], setup_s=1, cycle_s=17)  # 6 s window + 10 s plain phase
+        ramp = (1 - 0.0714) * (1 + ramps[1]["more_pct"] / 100)
+        exp = plain["parts"]["spin"]["dps"] * (6 + 10 / ramp) / 17
+        check("rotation: supports stay ramped up in the plain phase", abs(plain["rotationAverageDps"] / exp - 1) < 1e-3, f"{plain['rotationAverageDps']} vs {exp:.1f}")
         check("rotation: the Bleeding condition does not change the example", round(t.rotation_dps("cyclone", scenario="boss_opening", surface="shocked", config={"conditionEnemyBleeding": False})["rotationAverageDps"]) == 688145, "")
         bleed = t.compare_variants(profile="cyclone", scenarios=["boss_opening"], surface="shocked", variants=[
             {"name": "Bloodletting", "nodes": {"add": [54990]}},

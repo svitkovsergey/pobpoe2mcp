@@ -47,14 +47,21 @@ One cycle is the setup, the boosted window and, if `cycle_s` is longer, a plain 
 | `tail_output` | PoB output with the duration of the damage over time |
 | `applications` | `{"from": part, "config": option}`: the number of active ailments that the earlier part `from` applies goes to the config option. Only for parts that always inflict the ailment; needs `tail_output` |
 
-`opening_s` averages what builds up over the first seconds of a fight. A scenario for a long fight uses it too and sets Rage and Presence in `config`: Burgeon and Momentum restart in every window whatever the fight length. The values come from the build; `assumptions.opening` and `assumptions.extraMore` show them. An option that `config` or `uptime` sets keeps that value:
+`opening_s` averages what builds up over the first seconds of a fight and switches Burgeon and Momentum on if the build has them. The values come from the build; `assumptions.opening` shows them. An option that `config` or `uptime` sets keeps that value:
 
 | Effect | Average |
 |---|---|
 | Rage | Grows from 0 to the build's maximum. The rate is the sum of its "Gain N Rage on Hit" lines and the Rage supports of the main skill, each at most once per use of the skill and once per 0.5 s (assumption). Other sources count as 0. Bonuses "while not at maximum Rage" stay on for the whole average |
 | Enemy in your Presence (Attrition) | Half of `opening_s` |
-| Burgeon | Grows with every full second of the window, starting from 0 in each window |
-| Momentum | Off for the first 2 m of each window, at the build's movement speed during the skill |
+
+Burgeon and Momentum restart in every window, so their ramp-up counts in every call, with or without `opening_s`; `assumptions.extraMore` shows it:
+
+| Support | Average of the window | Counts if |
+|---|---|---|
+| Burgeon | Grows with every full second, starting from 0 | `multiplierChannelling` reaches the cap of the support; a lower value stays as your own average |
+| Momentum | Off for the first 2 m, at the build's movement speed during the skill | `momentumDamage` is on and has no `uptime` |
+
+Both stay ramped up in the plain phase. Remove ramp-ups entered by hand in `extra_more`: a negative entry with the support in its name, such as `Burgeon II ramp-up`, replaces the calculated one on its parts, with a warning; under any other name it counts twice.
 
 `overhead` lists time without damage in every cycle: `{"name": …, "seconds": x}`, or `use_times` instead of `seconds` for multiples of one use of the skill. With `skill` it counts only if the build has that skill. It is ignored if the call passes `setup_s`.
 
@@ -120,9 +127,9 @@ Berek's Grip, Pass and Respite put Cyclone on elemental ground. PoB does not rea
 
 | `cyclone_dps` call | Spin | Wave | Disk | Bleeding | Peak | Average |
 |---|---|---|---|---|---|---|
-| Defaults | 8,247 | 17,445 | 7,701 | 5,066 | 38,458 | 31,780 |
-| Chilled ground | 10,685 | 17,445 | 7,701 | 5,066 | 40,897 | 33,730 |
-| Blood stance only, 10 s cycle, 2 s setup, `extra_more` 15% | 9,483 | 20,062 | | 5,386 | 34,931 | 25,010 |
+| Defaults | 7,367 | 15,585 | 6,880 | 4,526 | 34,359 | 28,392 |
+| Chilled ground | 9,546 | 15,585 | 6,880 | 4,526 | 36,537 | 30,135 |
+| Blood stance only, 10 s cycle, 2 s setup, `extra_more` 15% | 8,473 | 17,923 | | 4,812 | 31,207 | 22,546 |
 
 ## Data patch
 

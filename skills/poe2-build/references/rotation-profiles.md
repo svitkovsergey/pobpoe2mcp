@@ -2,7 +2,7 @@
 
 PoB calculates each stat set of a skill (a slam, its aftershock, a wave) with the full build. It does not know how often the secondary parts occur, how many of them hit the target, how long an empowered window lasts or what the setup costs. `rotation_dps` adds exactly this, from data. No code is needed.
 
-Write a profile for every skill. A skill that PoB adds up needs one part, `{"name": "hit", "stat_set": 1, "output": "TotalDPS"}`, and `"window_s"`: the seconds it is used without a break, over which `opening_s` averages Burgeon and Momentum.
+Write a profile for every skill. A skill that PoB adds up needs one part, `{"name": "hit", "stat_set": 1, "output": "TotalDPS"}`, and `"window_s"`: the seconds it is used without a break, over which `rotation_dps` averages Burgeon and Momentum.
 
 The server's [docs/rotation.md](https://github.com/svitkovsergey/pobpoe2mcp/blob/main/docs/rotation.md) defines every field, the arguments and the result. Read it before writing a profile; if the server is a tagged release, read `https://raw.githubusercontent.com/svitkovsergey/pobpoe2mcp/v<serverVersion>/docs/rotation.md` instead. This file covers how to fill a profile in and how to check it.
 
@@ -42,7 +42,7 @@ Pass the profile as an object in the argument `profile`; users cannot add files 
 ```
 
 - The four scenarios are the four profiles from [calculation.md](calculation.md#profiles). Put every other option that differs between them into each `config`.
-- In `boss_opening` leave Rage, Presence, Burgeon and Momentum out of `config`: `opening_s` calculates them, and a value in `config` replaces the calculated one. In the other scenarios set Rage and Presence in `config`; `opening_s` then averages only the ramp-ups of the window.
+- In `boss_opening` leave Rage, Presence, Burgeon and Momentum out of `config`: `opening_s` calculates them, and a value in `config` replaces the calculated one. In the other scenarios set Rage and Presence in `config`.
 - Leave the enemy type and level out of the scenarios and set them in the build with `set_config`: they change with the stage, and a scenario overrides the build.
 - If one part keeps an ailment on the enemy all cycle, switch on that enemy condition (such as `conditionEnemyBleeding`) in the non-pessimistic scenarios, so that the other parts get their bonuses against it.
 - Use `TotalDPS` for what happens on every use, and `AverageDamage` with an interval for everything else.

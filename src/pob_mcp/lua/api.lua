@@ -3225,26 +3225,28 @@ local function openingConfig(env, seconds)
 	return config, ragePerS
 end
 
--- Multipliers for supports that ramp up in every window; only for options that openingConfig switched on
+-- Multipliers for supports that ramp up in every window; only where `config` counts the support in full
 local function rampUps(player, config, windowS)
 	local more = { }
-	for _, support in ipairs(player.mainSkill.supportList) do
+	for _, support in ipairs(player.mainSkill.effectList) do -- without the supports PoB rejected
 		local stats = constantStats(support)
 		local full, average
-		if config.multiplierChannelling and stats["support_channelling_damage_cap"] then -- Burgeon: grows with every full second
+		if stats["support_channelling_damage_cap"] then -- Burgeon: grows with every full second
 			local perS, sum = stats["support_chanelling_damage_+%_final_per_second_channelling"], 0
-			full = stats["support_channelling_damage_cap"]
-			for s = 0, windowS do
-				sum = sum + m_min(perS * s, full) * m_min(1, windowS - s)
+			local cap = stats["support_channelling_damage_cap"]
+			if perS * (config.multiplierChannelling or 0) >= cap then -- a lower value is the user's own average
+				for s = 0, windowS do
+					sum = sum + m_min(perS * s, cap) * m_min(1, windowS - s)
+				end
+				full, average = cap, sum / windowS
 			end
-			average = sum / windowS
-		elseif config.momentumDamage and stats["support_momentum_distance_travelled_to_gain_momentum"] then -- Momentum: starts after a distance
+		elseif config.momentumDamage and stats["support_momentum_distance_travelled_to_gain_momentum"] and player.output.MovementSpeedWhileUsingSkill then -- Momentum: starts after a distance
 			local rampS = stats["support_momentum_distance_travelled_to_gain_momentum"] / (data.characterConstants.base_speed * player.output.MovementSpeedWhileUsingSkill)
 			full = stats["support_momnetum_damage_+%_final_with_momentum"]
 			average = full * m_max(0, 1 - rampS / windowS)
 		end
 		if full then
-			t_insert(more, { name = support.grantedEffect.name .. " ramp-up", more_pct = round(((100 + average) / (100 + full) - 1) * 100, 2) })
+			t_insert(more, { name = support.grantedEffect.name .. " ramp-up", support = lower(support.grantedEffect.name):match("^%a+"), more_pct = round(((100 + average) / (100 + full) - 1) * 100, 2) })
 		end
 	end
 	return more
@@ -3554,12 +3556,29 @@ local function openRotation(args)
 			fail("the cycle (%g s) must be longer than the setup (%g s); pass window_s or cycle_s", cycleS, setupS)
 		end
 		boostedS = m_min(windowS or cycleS, cycleS - setupS)
-		if m.opening then
-			for _, e in ipairs(rampUps(env.player, m.opening.config, boostedS)) do
-				t_insert(m.extraMore, e)
+		setState(states[1]) -- the setup may have left the last state
+		calcStatSet(1) -- and another skill in env
+		local ramping = { multiplierChannelling = input.multiplierChannelling, momentumDamage = uptime.momentumDamage == nil and input.momentumDamage }
+		local ramps = { }
+		for _, e in ipairs(rampUps(env.player, ramping, boostedS)) do
+			-- a ramp-up entered by hand replaces the calculated one on its parts
+			local manual, rest = { }, { }
+			for _, g in ipairs(givenMore) do
+				if g.more_pct < 0 and lower(tostring(g.name or "")):find(e.support, 1, true) then
+					t_insert(manual, g)
+					t_insert(m.notes, string.format("extra_more '%s' (%g%%) replaces the calculated %s (%g%%): remove it to use the calculated one", g.name, g.more_pct, e.name, e.more_pct))
+				end
+			end
+			for _, p in ipairs(parts) do
+				if extraMultiplier(manual, p.name) == 1 then
+					t_insert(rest, p.name)
+				end
+			end
+			if #rest > 0 then
+				t_insert(ramps, { name = e.name, more_pct = e.more_pct, applies_to = #rest < #parts and rest or nil })
+				t_insert(m.extraMore, ramps[#ramps])
 			end
 		end
-		setState(states[1]) -- the setup may have left the last state
 		if not quickInput then
 			quickInput = { }
 			for var in pairs(savedInput) do
@@ -3597,7 +3616,10 @@ local function openRotation(args)
 		local total = setupDps * setupS
 		for _, p in ipairs(parts) do
 			local part = m.cur[p.name]
-			local active = boostedS + (p.outside_window and plainS or 0)
+			local active = boostedS
+			if p.outside_window then -- the supports stay ramped up in the plain phase
+				active = active + plainS / extraMultiplier(ramps, p.name)
+			end
 			if part.tail and part.dps > 0 then -- damage over time keeps ticking after the last hit of the window
 				part.tailS = m_min(part.tail, cycleS - active)
 				active = active + part.tailS
