@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.9.2 (2026-12-23)
+
+### Bug Fixes
+
+- **server**: Count Burgeon and Momentum ramp-up in every scenario
+  ([`b064ca8`](https://github.com/svitkovsergey/pobpoe2mcp/commit/b064ca87e88248a83eeda988e096938a6dfacc24))
+
+
 ## v0.9.1 (2026-12-22)
 
 ### Bug Fixes
