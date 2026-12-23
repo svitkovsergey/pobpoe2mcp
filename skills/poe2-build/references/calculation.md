@@ -76,7 +76,7 @@ Define four, write them down with every option, and use the same four for all ge
 
 A ramp-up that restarts in every window, such as Burgeon in a channel that ends each cycle, counts with its window average in all four.
 
-In a skill profile `"opening_s": 20` calculates the averages for Rage, Presence, Burgeon and Momentum from the build. Put it into every scenario whose window restarts a ramp-up, and set Rage and Presence in `config` where they are built up or off. Average other ramps by hand.
+In a skill profile `"opening_s": 20` calculates the averages for Rage and Presence from the build and switches Burgeon and Momentum on. Set Rage and Presence in `config` where they are built up or off. `rotation_dps` counts the ramp-up of Burgeon and Momentum in every scenario where they are on; do not add it to `extra_more`. Average other ramps by hand.
 
 PoB can switch most buffs only on or off. For a partial uptime use `uptime` in the scenario, or measure both states and weight them by time.
 
