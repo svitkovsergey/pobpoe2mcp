@@ -800,7 +800,7 @@ function API.load_build_xml(args)
 	res.items = nItems
 	res.summary = summary()
 	res.warnings = warnings()
-	-- PoB 0.27 takes campaign rewards from quest nodes of the tree; the config options of older releases do nothing
+	-- Since 0.27 PoB takes campaign rewards from quest nodes of the tree; the config options of older releases do nothing
 	local oldQuests = { }
 	for name in xml:gmatch('<Input[^>]-name="(quest[^"]*)"') do
 		t_insert(oldQuests, name)
@@ -3425,7 +3425,10 @@ local function openRotation(args)
 			if ge.skillTypes[SkillType.Attack] and not ms.skillData.castTimeOverridesAttackTime then
 				baseTime = (1 / m.weaponAPS + (ms.skillData.additionalAttackTime or 0)) / m.skillBase
 			end
-			return setmetatable({ speedFactor = (output.Speed or 0) * baseTime }, { __index = output })
+			-- PoB's AverageDamage is that of one weapon, also when both hit; TotalDPS counts both
+			local flags = ms.activeEffect.statSet.skillFlags
+			local weapons = flags and flags.bothWeaponAttack and ms.skillData.doubleHitsWhenDualWielding and 2 or 1
+			return setmetatable({ speedFactor = (output.Speed or 0) * baseTime, weapons = weapons }, { __index = output })
 		end
 		local function measure()
 			local cache, out = { }, { }
@@ -3436,7 +3439,7 @@ local function openRotation(args)
 				-- PoB derives the strongest of overlapping ailments from the attack rate; give it the real number of applications
 				local from = p.applications and out[p.applications.from]
 				if from then
-					part.applications = m_max(from.rate * from.hits * (getPath(o, p.tail_output) or 0) * boostedS / cycleS, 1)
+					part.applications = m_max(from.rate * from.hits * from.weapons * (getPath(o, p.tail_output) or 0) * boostedS / cycleS, 1)
 					setInput(p.applications.config, part.applications)
 					build.configTab:BuildModList()
 					o = calcStatSet(p.stat_set)
@@ -3458,7 +3461,8 @@ local function openRotation(args)
 						part.maxHits = m_floor(part.duration / profileNumber(p.max_hits.every_s, statSet, p.name .. ".max_hits.every_s") + 1e-9)
 						part.hits = m_min(part.hits, part.maxHits)
 					end
-					part.dps = value * part.rate * part.hits
+					part.weapons = p.output == "AverageDamage" and o.weapons or 1
+					part.dps = value * part.rate * part.hits * part.weapons
 				end
 				part.dps = part.dps * extraMultiplier(m.extraMore, p.name)
 				part.tail = p.tail_output and getPath(o, p.tail_output)
@@ -3687,7 +3691,7 @@ function API.rotation_dps(args)
 		peak = peak + part.dps
 		out[p.name] = {
 			dps = round(part.dps, 1), statSet = r.sets[p.stat_set].label, source = part.perHit and "PoB hit x profile rate" or "PoB",
-			perHit = part.perHit and round(part.perHit, 1), perSecond = part.rate and round(part.rate, 3), hitsPerTarget = part.hits, maxHitsPerTarget = part.maxHits,
+			perHit = part.perHit and round(part.perHit, 1), perSecond = part.rate and round(part.rate, 3), hitsPerTarget = part.hits, maxHitsPerTarget = part.maxHits, weapons = part.weapons == 2 and 2 or nil,
 			intervalS = part.interval, durationS = part.duration and round(part.duration, 3), speedFactor = round(part.speedFactor, 4),
 			tailS = part.tailS and round(part.tailS, 2), applications = part.applications and round(part.applications, 1), fromSurface = base and round(part.dps - base[p.name].dps, 1) or nil,
 		}

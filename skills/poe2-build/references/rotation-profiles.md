@@ -61,7 +61,7 @@ Pass the profile as an object in the argument `profile`; users cannot add files 
 
 ## Check the profile
 
-- Recalculate one part by hand from `perHit`, `perSecond` and `hitsPerTarget`.
+- Recalculate one part by hand as `perHit` × `perSecond` × `hitsPerTarget`, × 2 if the part shows `weapons: 2`.
 - Compare `perSecond` with the gem text.
 - Compare a part that uses `TotalDPS` with `get_stats` under the same config. `get_stats` shows the stat set that is selected in the build. For another one, save the build and run this script with `pob-cli run check.json --build <build.xml>` ([command](../SKILL.md#2-check-the-engine)); the saved build stays as it is:
   ```json
