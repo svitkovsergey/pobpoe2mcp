@@ -78,6 +78,8 @@ Both stay ramped up in the plain phase. Remove ramp-ups entered by hand in `extr
 | `disk` | `AverageDamage` of Sand-Enhanced / 0.333 s × hits per disk |
 | `bleed` | `BleedDPS` of Blood-Enhanced with the applications of the waves |
 
+`AverageDamage` is the hit of one weapon. When a skill hits with both weapons while dual wielding, as Cyclone does, `rotation_dps` counts its `AverageDamage` parts twice and shows `weapons: 2`.
+
 PoB rates the wave and disk stat sets itself: their `TotalDPS` assumes one wave per 0.62 s and every disk hitting 8 times. The profile reads only their hit (`AverageDamage`) and applies its own rates, so nothing is counted twice.
 
 Elemental ground is native since PoB 0.27 (`cycloneElement`, chosen by `surface`). PoB applies it to the spin only, as the game's skill text does; waves and disks gain nothing from it.

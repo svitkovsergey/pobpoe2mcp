@@ -7,7 +7,7 @@
 2. Supports that matter for Cyclone: PoB applies each one and
    the spin DPS changes by the expected factor. Enemy armour is set to 0 so that physical hits are
    not reduced non-linearly and the ratios are exact.
-3. Dual wield: two identical one-hand swords give 35% less attack speed per hand (x0.65) and both hands hit.
+3. Dual wield: two identical one-hand swords give 35% less attack speed per hand (x0.65), and both hands hit with every part.
 4. Weapon sets: a third set, binding a skill to a set, passive points per set.
 5. Melee/Area modifiers (native since 0.27) and elemental ground.
 6. rotation_dps and its cyclone_dps shortcut.
@@ -145,6 +145,7 @@ def main() -> int:
         t.equip_item("Weapon 1", item_text=f"Rarity: Normal\n{one_hand}")
         t.set_skills([{"skill": "Cyclone", "level": 20}])
         single = stats(t)
+        single_parts = t.rotation_dps("cyclone", setup_s=1)["parts"]
         t.equip_item("Weapon 2", item_text=f"Rarity: Normal\n{one_hand}")
         dual = stats(t)
         mh = t.get_stats(preset="", keys=["MainHand.Speed", "OffHand.Speed", "MainHand.TotalDPS", "OffHand.TotalDPS"])["stats"]
@@ -152,6 +153,11 @@ def main() -> int:
         check("dual wield: 35% less attack speed per hand", abs(mh["MainHand.Speed"] - aps * 3.3 * 0.65) < 0.01,
               f"{one_hand} APS {aps}: one sword {single['Speed']} (= {aps}x3.3), dual main hand {mh['MainHand.Speed']} = {aps}x3.3x0.65 = {aps*3.3*0.65:.3f}; "
               f"both hands hit: total {dual['TotalDPS']} = MH {mh.get('MainHand.TotalDPS')} + OH {mh.get('OffHand.TotalDPS')}")
+        parts = t.rotation_dps("cyclone", setup_s=1)["parts"]
+        check("dual wield: waves and disks hit with both weapons", all(p["weapons"] == 2 and abs(p["dps"] / (2 * p["perHit"] * p["perSecond"] * p["hitsPerTarget"]) - 1) < 0.002
+              for p in (parts["wave"], parts["disk"])), str(parts))
+        one, two = (p["bleed"]["applications"] / p["wave"]["perSecond"] for p in (single_parts, parts))
+        check("dual wield: Bleeding counts the waves of both weapons", abs(two / one - 2) < 0.02, f"{one:.2f} -> {two:.2f} per wave rate")
         out["dualWield"] = {"weapon": one_hand, "aps": aps, "single": single, "dual": dual, "hands": mh}
 
         # ---------------------------------------------------------------- 4. weapon sets
