@@ -7,7 +7,7 @@ MCP server and CLI for **Path of Building (PoE2)**. It runs the real PoB engine 
 Requirements:
 
 - Windows x64, [uv](https://docs.astral.sh/uv/) and [Git](https://git-scm.com/). uv installs Python if needed.
-- 1.1 GB of free disk space for Path of Building (PoB): a 495 MB download, 550 MB once installed.
+- 1.1 GB of free disk space for Path of Building (PoB): a 496 MB download, 550 MB once installed.
 
 ### Claude Code
 
@@ -94,7 +94,7 @@ uvx --from git+https://github.com/svitkovsergey/pobpoe2mcp pob-cli setup
 
 ## Path of Building version
 
-The default is release **v0.27.0** (PoE2 1.0.0c), the only one this project is tested with. Its checksums are pinned. `POB_VERSION` selects another final release; its checksum comes from GitHub.
+The default is release **v0.28.0** (PoE2 1.0.1), the only one this project is tested with. Its checksums are pinned. `POB_VERSION` selects another final release; its checksum comes from GitHub.
 
 `pob-cli setup` also takes `--version X.Y.Z`, and `--archive FILE.zip` for an archive of that version you already have. This only prepares the release; set `POB_VERSION` to use it.
 
@@ -102,7 +102,7 @@ Environment variables ([where to set them](#differences-by-agent)):
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `POB_VERSION` | PoB release to use | `0.27.0` |
+| `POB_VERSION` | PoB release to use | `0.28.0` |
 | `POB_DIR` | Your own PoB directory; nothing is downloaded. Copy `HeadlessWrapper.lua` and `_SimpleGraphic.def.lua` into it from `src` of the same PoB release tag | |
 | `POB_MCP_HOME` | Cache for PoB, logs and atlas data | `~/.cache/pobpoe2mcp` |
 | `POB_MCP_DATA` | Directory for `engine.log` | `data` in `POB_MCP_HOME` |
@@ -201,7 +201,7 @@ uv run python tests/tree_checks.py
 uv run python tests/atlas_checks.py
 ```
 
-The numbers in the tests are those of PoB 0.27.0. `atlas_checks.py` needs neither PoB nor a network.
+The numbers in the tests are those of PoB 0.28.0. `atlas_checks.py` needs neither PoB nor a network.
 
 ## License
 

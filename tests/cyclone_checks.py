@@ -1,9 +1,9 @@
-"""Cyclone checks on PoB 0.27.0: native skill data plus the gaps filled by data_patch.lua.
+"""Cyclone checks on PoB 0.28.0: native skill data plus the gaps filled by data_patch.lua.
 
     uv run python tests/cyclone_checks.py [--json out.json]
 
 1. Manual reconciliation: normal Greatsword (81-190, 1.00 APS), no tree, Cyclone 20/0:
-   hit before mitigation = (81-190) x 0.56, speed = 1.00 x 3.3.
+   hit before mitigation = (81-190) x 0.72, speed = 1.00 x 3.3.
 2. Supports that matter for Cyclone: PoB applies each one and
    the spin DPS changes by the expected factor. Enemy armour is set to 0 so that physical hits are
    not reduced non-linearly and the ratios are exact.
@@ -52,9 +52,9 @@ SUPPORTS = [
 RAGE_SUPPORTS = [
     ("Rageforged II", {"multiplierRage": 30}, 1.35, 1.0, "35% more when 10 Rage is consumed"),
     ("Rage III", {"multiplierRage": 20}, 1.10, 1.10, "10% attack speed while not at maximum Rage; vs Rage II baseline"),
-    ("Medved's Felling", {"multiplierRage": 30}, None, None, "PoB 0.27 has no stat map for its attack speed per Rage: PoB shows x1"),
+    ("Medved's Felling", {"multiplierRage": 30}, None, None, "no stat map for its attack speed per Rage: PoB shows x1"),
 ]
-# gems exist in PoB 0.27, but their main effect has no stat map: PoB shows x1, use extra_more
+# gems exist in PoB, but their main effect has no stat map: PoB shows x1, use extra_more
 UNMAPPED = ["Overchannel", "Wind Blades", "Open Wound II", "Bloodthirst", "Vampirism"]
 
 KEYS = ["TotalDPS", "AverageHit", "AverageDamage", "Speed", "HitChance", "CritChance", "MainHand.PhysicalMin", "MainHand.PhysicalMax"]
@@ -85,10 +85,10 @@ def main() -> int:
         bd = t.eval_lua(
             "local bd = build.calcsTab.calcsEnv.player.breakdown; return bd and bd.MainHand and bd.MainHand.Physical")["value"]
         s0 = stats(t)
-        exp_min, exp_max = WMIN * 0.56, WMAX * 0.56
+        exp_min, exp_max = WMIN * 0.72, WMAX * 0.72
         exp_speed = WAPS * 3.3
         check("reconcile: speed = 1.00 x 3.3", abs(s0["Speed"] - exp_speed) < 0.01, f"PoB {s0['Speed']} vs {exp_speed:.3f}")
-        check("reconcile: hit min/max = (81-190) x 0.56", abs(s0["MainHand.PhysicalMin"] - exp_min) < 0.6 and abs(s0["MainHand.PhysicalMax"] - exp_max) < 0.6,
+        check("reconcile: hit min/max = (81-190) x 0.72", abs(s0["MainHand.PhysicalMin"] - exp_min) < 0.6 and abs(s0["MainHand.PhysicalMax"] - exp_max) < 0.6,
               f"PoB {s0['MainHand.PhysicalMin']}-{s0['MainHand.PhysicalMax']} vs {exp_min:.2f}-{exp_max:.2f} (enemy armour 0)")
         avg = (exp_min + exp_max) / 2
         crit = (s0["CritChance"] or 0) / 100
@@ -136,7 +136,7 @@ def main() -> int:
         run_support("Rage II", {"multiplierRage": 30}, 1.30, 1.0, "Rage: 1% more attack damage per Rage, 30 Rage", [])
 
         for name in UNMAPPED:
-            run_support(name, {}, 1.0, 1.0, "no stat map in PoB 0.27; account for it with extra_more", [])
+            run_support(name, {}, 1.0, 1.0, "no stat map in PoB; account for it with extra_more", [])
 
         # ---------------------------------------------------------------- 3. dual wield
         bases = t.search_items("", kind="base", item_type="One Hand Sword", limit=1)["items"]
@@ -225,7 +225,7 @@ def main() -> int:
         check("rotation: Rage without a source is reported", any("multiplierRage" in w for w in boss["warnings"]), str(boss["warnings"]))
         check("rotation: a banner the build lacks is reported", any("bannerPlanted" in w for w in boss["warnings"]), str(boss["warnings"]))
         opening = t.rotation_dps("cyclone", scenario="boss_opening")
-        check("rotation: opening adds nothing for what the build lacks", opening["assumptions"]["extraMore"] == [] and list(opening["rotation"]["overhead"]) == ["end of channel"],
+        check("rotation: opening adds nothing for what the build lacks", opening["assumptions"]["extraMore"] == [] and not opening["rotation"]["overhead"],
               str(opening["assumptions"]) + str(opening["rotation"]["overhead"]))
         message = rejected(uptime={"multiplierRage": 0.5})
         check("rotation: a wrong uptime is rejected", "on/off" in message, message)
@@ -263,7 +263,7 @@ def main() -> int:
 
         # the example of the skill: its numbers must come out of the box
         t.load_build(pob_code=EXAMPLE.read_text(encoding="utf-8").strip())
-        for scenario, surface, exp in (("boss_opening", "shocked", 688145.0), ("boss", "shocked", 752853.3), ("clear", "shocked", 806021.8), ("pessimistic_boss", None, 323100.2)):
+        for scenario, surface, exp in (("boss_opening", "shocked", 768977.1), ("boss", "shocked", 840966.7), ("clear", "shocked", 896134.8), ("pessimistic_boss", None, 360168.8)):
             got = t.rotation_dps("cyclone", scenario=scenario, surface=surface)["rotationAverageDps"]
             check(f"skill example: {scenario}", abs(got - exp) <= 0.5, f"{got} vs {exp}")
         exported = t.export_code()["code"]
@@ -280,6 +280,12 @@ def main() -> int:
         p = opening["parts"]
         check("rotation: waves scale with the attack speed modifiers of the spin", p["wave"]["speedFactor"] == p["spin"]["speedFactor"] > 1
               and abs(p["wave"]["perSecond"] - p["spin"]["speedFactor"] / 0.62) < 0.01, str({k: (v["speedFactor"], v.get("perSecond")) for k, v in p.items()}))
+        # overhead in multiples of one use of the skill: 0.5 uses last 0.5 / Speed
+        lasting = {"skill_id": "CyclonePlayer", "window_s": 6, "parts": [{"name": "spin", "stat_set": 1, "output": "TotalDPS"}],
+                   "scenarios": {"boss": {"overhead": [{"name": "pause", "use_times": 0.5}]}}}
+        got = t.rotation_dps(lasting, scenario="boss")["rotation"]["overhead"]["pause"]
+        exp = 0.5 / t.get_stats(preset="", keys=["Speed"])["stats"]["Speed"]
+        check("rotation: overhead in use_times", abs(got - exp) < 0.001, f"{got} vs {exp:.4f}")
         full, none = (t.rotation_dps("cyclone", scenario="boss_opening", surface=x)["rotationAverageDps"] for x in ("shocked", "none"))
         half = t.rotation_dps("cyclone", scenario="boss_opening", surface="shocked", surface_chance=50)["rotationAverageDps"]
         check("rotation: surface_chance weights the time on the surface", none < half < full and abs(half - (full + none) / 2) < 0.002 * full, f"{half} vs {full} / {none}")
@@ -311,7 +317,7 @@ def main() -> int:
         ramp = (1 - 0.0714) * (1 + ramps[1]["more_pct"] / 100)
         exp = plain["parts"]["spin"]["dps"] * (6 + 10 / ramp) / 17
         check("rotation: supports stay ramped up in the plain phase", abs(plain["rotationAverageDps"] / exp - 1) < 1e-3, f"{plain['rotationAverageDps']} vs {exp:.1f}")
-        check("rotation: the Bleeding condition does not change the example", round(t.rotation_dps("cyclone", scenario="boss_opening", surface="shocked", config={"conditionEnemyBleeding": False})["rotationAverageDps"]) == 688145, "")
+        check("rotation: the Bleeding condition does not change the example", round(t.rotation_dps("cyclone", scenario="boss_opening", surface="shocked", config={"conditionEnemyBleeding": False})["rotationAverageDps"]) == 768977, "")
         bleed = t.compare_variants(profile="cyclone", scenarios=["boss_opening"], surface="shocked", variants=[
             {"name": "Bloodletting", "nodes": {"add": [54990]}},
             {"name": "Bloodletting, enemy not Bleeding", "nodes": {"add": [54990]}, "config": {"conditionEnemyBleeding": False}}])

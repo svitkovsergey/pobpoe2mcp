@@ -1,4 +1,4 @@
--- pob_mcp data patch: fills gaps in PoB's PoE2 1.0 data (checked on v0.27.0).
+-- pob_mcp data patch: fills gaps in PoB's PoE2 1.0 data (checked on v0.28.0).
 -- Runs inside the engine after PoB has loaded its data. It only edits PoB's tables in memory; no PoB file is changed.
 -- Every step first looks at the native data and does nothing when PoB already covers the case, so a newer PoB
 -- simply makes the step disappear from the report (POB_MCP_PATCH, shown by engine_info as dataPatch).
@@ -11,71 +11,7 @@ local function skillMod(name, modType, value, flags, keywordFlags, ...)
 	return { name = name, type = modType, value = value, flags = flags or 0, keywordFlags = keywordFlags or 0, ... }
 end
 
-local function has(statSet, name)
-	for _, s in ipairs(statSet.stats or { }) do
-		if s == name then
-			return true
-		end
-	end
-	for _, s in ipairs(statSet.constantStats or { }) do
-		if s[1] == name then
-			return true
-		end
-	end
-	return false
-end
-
 -- ---------------------------------------------------------------- stat maps
--- "hits with both weapons": 1.0 uses a display stat that PoB does not map; without it a dual-wield hit counts one hand
-do
-	local stat = "display_skill_hits_with_both_weapons_when_dual_wielding"
-	if not data.skillStatMap[stat] then
-		data.skillStatMap[stat] = { { name = "SkillData", type = "LIST", value = { key = "doubleHitsWhenDualWielding", value = true }, flags = 0, keywordFlags = 0 } }
-		t_insert(report.added, "stat map " .. stat .. " -> both hands hit")
-	else
-		t_insert(report.skipped, stat .. " is native")
-	end
-end
-
--- PoB's map of the dual-wield damage penalty also makes both weapons hit. In the game text both weapons hit only with one
--- of the display stats below; without them (Haemorrhage Explosion, Perforate Drill) the stat is only "less damage".
-do
-	local stat = "active_skill_damage_+%_final_while_dual_wielding"
-	local function doubles(m)
-		return m.name == "SkillData" and type(m.value) == "table" and m.value.key == "doubleHitsWhenDualWielding"
-	end
-	local map = copyTable(data.skillStatMap[stat] or { })
-	for i = #map, 1, -1 do
-		if doubles(map[i]) then
-			table.remove(map, i)
-		end
-	end
-	local changed = { }
-	if data.skillStatMap[stat] and #map < #data.skillStatMap[stat] then
-		for _, ge in pairs(data.skills) do
-			for _, statSet in ipairs(ge.statSets or { }) do
-				if has(statSet, stat) and not rawget(statSet.statMap, stat) and not has(statSet, "display_skill_hits_with_both_weapons_when_dual_wielding")
-					and not has(statSet, "display_attack_X_hits_with_both_weapons_while_dual_wielding")
-					and not has(statSet, "display_hits_X_additional_times_while_dual_wielding") then
-					local own = copyTable(map)
-					for _, m in ipairs(own) do
-						m.source = ge.modSource
-					end
-					statSet.statMap[stat] = own
-					t_insert(changed, ge.name .. " " .. tostring(statSet.label))
-				end
-			end
-		end
-	end
-	if #changed > 0 then
-		table.sort(changed)
-		t_insert(report.changed, string.format("stat map %s: no double hits in %d stat sets that do not hit with both weapons (%s)",
-			stat, #changed, table.concat(changed, ", ")))
-	else
-		t_insert(report.skipped, stat .. ": PoB does not double the hits of a stat set without a both-weapons display stat")
-	end
-end
-
 -- Herald of Blood 1.0: "increased Magnitude of Bleeding you inflict" while active. PoB has the stat values, not the map.
 do
 	local herald = data.skills.HeraldOfBloodPlayer
@@ -86,21 +22,6 @@ do
 		m.source = herald.modSource
 		statSet.statMap[stat] = { m }
 		t_insert(report.added, "stat map " .. stat .. " -> increased Magnitude of Bleeding")
-	else
-		t_insert(report.skipped, stat .. " is native or the skill is absent")
-	end
-end
-
--- Pure Brutality: "30% more Physical Damage". PoB 0.27 lost the map that 0.26 had.
-do
-	local support = data.skills.SupportBrutalityPlayerThree
-	local statSet = support and support.statSets[1]
-	local stat = "support_brutality_physical_damage_+%_final"
-	if statSet and not statSet.statMap[stat] then
-		local m = skillMod("PhysicalDamage", "MORE", nil)
-		m.source = support.modSource
-		statSet.statMap[stat] = { m }
-		t_insert(report.added, "stat map " .. stat .. " -> more Physical Damage (Pure Brutality)")
 	else
 		t_insert(report.skipped, stat .. " is native or the skill is absent")
 	end

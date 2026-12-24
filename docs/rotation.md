@@ -78,7 +78,7 @@ Both stay ramped up in the plain phase. Remove ramp-ups entered by hand in `extr
 | `disk` | `AverageDamage` of Sand-Enhanced / 0.333 s × hits per disk |
 | `bleed` | `BleedDPS` of Blood-Enhanced with the applications of the waves |
 
-PoB 0.27 rates the wave and disk stat sets itself: their `TotalDPS` assumes one wave per 0.62 s and every disk hitting 8 times. The profile reads only their hit (`AverageDamage`) and applies its own rates, so nothing is counted twice.
+PoB rates the wave and disk stat sets itself: their `TotalDPS` assumes one wave per 0.62 s and every disk hitting 8 times. The profile reads only their hit (`AverageDamage`) and applies its own rates, so nothing is counted twice.
 
 Elemental ground is native since PoB 0.27 (`cycloneElement`, chosen by `surface`). PoB applies it to the spin only, as the game's skill text does; waves and disks gain nothing from it.
 
@@ -88,11 +88,13 @@ The waves keep the enemy Bleeding all cycle, so `boss_opening`, `boss` and `clea
 
 These defaults are assumptions, not game data: 1 hit per wave, 3 hits per disk, and attack speed scaling the wave rate but not the disk rate. A disk can hit at most once per 0.15 s of its duration, 8 times without duration modifiers.
 
+The data of patch 1.0.1 no longer has a pause after the channel, so the profile counts none. If the game still has one, the averages are slightly too high: on the example build, 0.1 s more setup costs 1.2%.
+
 ### Scenarios
 
 Compare builds only under the same scenario.
 
-`boss_opening` is the average of the first 20 s and the number to judge a build by. `boss` is a long fight with Rage and Presence built up. In all scenarios Burgeon and Momentum restart in each window, and every cycle has the end of the channel.
+`boss_opening` is the average of the first 20 s and the number to judge a build by. `boss` is a long fight with Rage and Presence built up. In all scenarios Burgeon and Momentum restart in each window.
 
 | | `boss_opening` | `boss` | `clear` | `pessimistic_boss` | `pessimistic_clear` |
 |---|---|---|---|---|---|
@@ -101,23 +103,22 @@ Compare builds only under the same scenario.
 | War Banner | 75% uptime | 75% uptime | always | no | no |
 | Enemy in your Presence (Attrition) | 10 s | 20 s | 0 s | 0 s | 0 s |
 | Burgeon and Momentum | average of the window | average of the window | average of the window | average of the window | average of the window |
-| End of the channel | yes | yes | yes | yes | yes |
 | Placing the banner | yes | yes | yes | no | no |
 | Killed recently | no | no | yes | no | yes |
 | Onslaught | no | no | as in the build | no | as in the build |
 | Enemy Shocked | as in the build | as in the build | as in the build | no | no |
 | Elemental ground | as in the build | as in the build | as in the build | none | none |
 
-All use an enemy distance of 1.5 m and leave the enemy type to the build. `boss_opening` and `boss` measure the build with and without the planted banner and weight both; since PoB 0.27 the banner also grants attack speed, so the end of the channel is also measured with and without it. Placing the banner costs 0.25 s per cycle: one use of 0.5 s every second cycle. An option without a source in the build, such as Rage, has no effect; `warnings` says so. It also names debuffs such as Intimidate or Maim that the config switches on although nothing in the build mentions them. It cannot judge Shock and other ailments, your own conditions, or how long a debuff lasts.
+All use an enemy distance of 1.5 m and leave the enemy type to the build. `boss_opening` and `boss` measure the build with and without the planted banner and weight both. Placing the banner costs 0.25 s per cycle: one use of 0.5 s every second cycle. An option without a source in the build, such as Rage, has no effect; `warnings` says so. It also names debuffs such as Intimidate or Maim that the config switches on although nothing in the build mentions them. It cannot judge Shock and other ailments, your own conditions, or how long a debuff lasts.
 
 What separates `boss_opening` from `boss`, one step after another, on the [example build](../skills/poe2-build/references/example-cyclone-duelist.md):
 
 | Step | Average | Factor |
 |---|---|---|
-| `boss` | 752,853 | |
-| Rage 24.4 instead of 30: two jewels give 4 per second | 722,015 | −4.1% |
-| Enemy 10 s in Presence instead of 20 s (Attrition) | 688,145 | −4.7% |
-| `boss_opening` | **688,145** | **−8.6%** |
+| `boss` | 840,967 | |
+| Rage 24.4 instead of 30: two jewels give 4 per second | 806,794 | −4.1% |
+| Enemy 10 s in Presence instead of 20 s (Attrition) | 768,977 | −4.7% |
+| `boss_opening` | **768,977** | **−8.6%** |
 
 Berek's Grip, Pass and Respite put Cyclone on elemental ground. PoB does not read that line, so pass `surface`.
 
@@ -127,26 +128,23 @@ Berek's Grip, Pass and Respite put Cyclone on elemental ground. PoB does not rea
 
 | `cyclone_dps` call | Spin | Wave | Disk | Bleeding | Peak | Average |
 |---|---|---|---|---|---|---|
-| Defaults | 7,367 | 15,585 | 6,880 | 4,526 | 34,359 | 28,392 |
-| Chilled ground | 9,546 | 15,585 | 6,880 | 4,526 | 36,537 | 30,135 |
-| Blood stance only, 10 s cycle, 2 s setup, `extra_more` 15% | 8,473 | 17,923 | | 4,812 | 31,207 | 22,546 |
+| Defaults | 10,016 | 15,585 | 6,880 | 4,526 | 37,008 | 30,512 |
+| Chilled ground | 12,817 | 15,585 | 6,880 | 4,526 | 39,808 | 32,752 |
+| Blood stance only, 10 s cycle, 2 s setup, `extra_more` 15% | 11,519 | 17,923 | | 4,812 | 34,254 | 25,056 |
 
 ## Data patch
 
-`data_patch.lua` fills gaps of PoB 0.27.0 in memory. Each step first checks PoB's own data and is skipped if the gap is closed; `engine_info.dataPatch` lists the result.
+`data_patch.lua` fills gaps of PoB 0.28.0 in memory. Each step first checks PoB's own data and is skipped if the gap is closed; `engine_info.dataPatch` lists the result.
 
 | Gap | Fix |
 |---|---|
-| Skills that hit with both weapons count one hand | Stat map |
-| Haemorrhage's explosion and Perforate's drill hit with both weapons when dual wielding, although the game text gives them only less damage | Stat map without the double hit |
 | Herald of Blood does not increase the Magnitude of Bleeding | Stat map |
-| Pure Brutality lost its 30% more Physical Damage in PoB 0.27 | Stat map |
 | Stoicism is capped at 20% | Cap raised to 30% |
 | Old trees (0_1, 0_2) link 38068 directly to 56409, a line drawn across Stormbreaker; the game has no such link | The tree data is checked on load: a link drawn across nodes that connect its ends by themselves is removed, any other link drawn across a node is kept and warned about |
 
-PoB 0.27 has native base flags for attack skills and native elemental ground for Cyclone, so those steps are gone. Its tree 1_0 comes from the game data, without the false link 37084-58815.
+Tree 1_0 of PoB 0.28.0 has no false link. PoB 0.28.0 calculates hits with both weapons and Pure Brutality itself; the patch does not add them to an older release selected with `POB_VERSION`.
 
-The PoB GUI works without the patch and shows lower damage for such builds. The GUI also keeps the false links of the old trees; the tools warn when a loaded build relied on one ([below](#passive-tree-warnings)).
+The PoB GUI works without the patch and shows lower damage for builds that use Herald of Blood or more than 20% from Stoicism. The GUI also keeps the false links of the old trees; the tools warn when a loaded build relied on one ([below](#passive-tree-warnings)).
 
 ## Campaign rewards
 
@@ -160,9 +158,9 @@ When PoB loads a build, it silently drops allocated nodes that are not connected
 
 Hits, speed, defences and everything from tree, gear and supports are regular PoB results. Results that depend on hits per target, rotation timing or `extra_more` are for comparing variants, not absolute numbers.
 
-PoB 0.27.0 does not calculate these effects; account for them with `extra_more`:
+PoB 0.28.0 does not calculate these effects; account for them with `extra_more`:
 
 - Overchannel, Medved's Felling, Bloodthirst, Wind Blades, Vampirism and the damage of Open Wound II.
 - Ancestral Call II on channelled skills.
 
-Also not modelled: Parried, stances, Frenzy Charges from Engage, Blood Loss, the second strike of Bloodied Blade and Eviscerate hitting with both weapons when dual wielding (PoB alternates the hands). Expanse gives Cyclone a cooldown in PoB, which makes its DPS meaningless.
+Also not modelled: Parried, stances, Frenzy Charges from Engage, Blood Loss, the second strike of Bloodied Blade, and the extra dual-wield hits of Haemorrhage, Perforate, Charged Slash, Bloodied Blade, Shadow Assault and Shadow Extraction (PoB alternates the hands). Expanse gives Cyclone a cooldown in PoB, which makes its DPS meaningless.

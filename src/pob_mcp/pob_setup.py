@@ -36,13 +36,21 @@ from .errors import PobError
 
 REPO = "PathOfBuildingCommunity/PathOfBuilding-PoE2"
 ASSET = "PathOfBuildingCommunity-PoE2-Portable.zip"
-DEFAULT_VERSION = "0.27.0"  # the release the data patch and the tests were verified on
+DEFAULT_VERSION = "0.28.0"  # the release the data patch and the tests were verified on
 
 HEADLESS_FILES = ("HeadlessWrapper.lua", "_SimpleGraphic.def.lua")
 REQUIRED_FILES = ("Launch.lua", "lua51.dll", *HEADLESS_FILES)
 
 # releases with checksums pinned in this package; for others the checksum comes from the GitHub release itself
 PINNED: dict[str, dict[str, Any]] = {
+    "0.28.0": {
+        "size": 495_745_946,
+        "sha256": "c16c5187a75c4ebab14875ec69bd3e67941423b14cc9077f838d424d90a71d60",
+        "headless": {
+            "HeadlessWrapper.lua": "c23402983ee99e683108f3da7182a67837fd76bf3594ae5cb91906ce691e16ad",
+            "_SimpleGraphic.def.lua": "2466cf30b4ebd7633a499374aacba812dc8093c679c6158e47fa8e023e5957fe",
+        },
+    },
     "0.27.0": {
         "size": 495_499_301,
         "sha256": "20501609561a46fe8b5077e1722a1a727e82b9bdf3b4b92497a7804c8b3454d0",
