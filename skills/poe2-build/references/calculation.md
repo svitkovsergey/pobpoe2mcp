@@ -47,7 +47,7 @@ For long series (all uniques of a slot, all supports, runes, anoints) use `compa
 - Write rares as item text on a base from `search_items(kind="base")`. A range such as `+(20-30)%` counts as its middle. If a rolled value is a threshold, such as a number of enemies, also measure its worst roll and state both next to the headline number.
 - An item on a base that PoB does not know, for example one renamed in a newer release, can vanish on load without an error. After every `load_build` check the equipment with `list_items`.
 - Only equipping reports `unsupportedMods`; `load_build` and `list_items` do not. For a loaded build take the texts from `list_items(raw=true)` and equip them again.
-- Equip a unique that PoB's database lacks as item text from poe2db. PoB 0.27 has no unique axes, claws or flails and only some swords and daggers; `search_items` says so in `note` when a type has none.
+- Equip a unique that PoB's database lacks as item text from poe2db. PoB 0.28 has no unique axes, claws or flails and only some swords and daggers; `search_items` says so in `note` when a type has none.
 - A line in `unsupportedMods` may need a config option instead. Berek's rings, for example, put Cyclone on elemental ground: pass `surface` to `rotation_dps`.
 - Unmet attribute requirements are only a warning. A build that has one is not finished.
 
