@@ -1,6 +1,6 @@
 # Permanent campaign rewards (PoE2 1.0)
 
-Zones checked 2026-12-14 against poe2db, the Maxroll 1.0 guide and the official 1.0.0 patch notes; nodes checked 2026-12-20 against the passive tree of PoB-PoE2 v0.27.0. Check them again after a new patch or PoB release. How to use it: [calculation.md](calculation.md#campaign-choices).
+Zones checked 2026-12-14 against poe2db, the Maxroll 1.0 guide and the official 1.0.0 patch notes; nodes checked 2026-12-24 against the passive tree of PoB-PoE2 v0.28.0. Check them again after a new patch or PoB release. How to use it: [calculation.md](calculation.md#campaign-choices).
 
 Since PoB 0.27 every reward is a quest node of the passive tree: `search_nodes(type="quest")` lists them, `alloc_nodes` allocates them, and they cost no points.
 
@@ -44,7 +44,7 @@ Expedition Remnants: Uhtred's Boon (+10 Spirit), Vorana's Boon (+5% to all eleme
 - No quest node is allocated in a new build, and builds from PoB 0.26 or older have none: they miss every reward. `load_build` warns when a build has no quest node or still holds the campaign options of an older release, which do nothing now.
 - Allocate only the rewards that a stage has reached.
 - Goddess of Justice has two options with the same name. Pass a line of its stats as `variant` to `alloc_nodes`.
-- The tools count quest points by character level, with PoB 0.27's act table: 4 points from level 16, 8 from 33, 12 from 46, 16 from 54, 20 from 61, 24 from 65. `availableAtLevel` and `remaining` follow it. If the campaign is finished earlier, pass `points` = level − 1 + 24 + extra points to `optimize_tree`.
+- The tools count quest points by character level, with PoB's act table: 4 points from level 16, 8 from 33, 12 from 46, 16 from 54, 20 from 61, 24 from 65. `availableAtLevel` and `remaining` follow it. If the campaign is finished earlier, pass `points` = level − 1 + 24 + extra points to `optimize_tree`.
 
 ## Not in PoB
 
