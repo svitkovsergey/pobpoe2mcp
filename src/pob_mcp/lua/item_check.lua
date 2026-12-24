@@ -60,9 +60,8 @@ local function buildIndex()
 	end
 end
 
-local SHIELDS = { "Buckler", "Targe", "CrestShield", "TowerShield" }
 local function isCrafted(item, id)
-	for _, itemType in ipairs(item.type == "Shield" and SHIELDS or { item.type, item.baseName }) do
+	for _, itemType in ipairs({ item.type, item.baseName }) do
 		if craftedIds[itemType] and craftedIds[itemType][id] then
 			return true
 		end

@@ -1,4 +1,4 @@
-"""Checks of the PoE2 1.0 sword skills on PoB 0.26.0.
+"""Checks of the PoE2 1.0 sword skills on PoB 0.28.0.
 
     uv run python tests/skill_checks.py [--json out.json]
 
@@ -103,10 +103,10 @@ def main() -> int:
         check("search_gems lists the stat sets", len(sets) >= 3 and all(s["label"] for s in sets), f"{sets}")
         ice = t.search_gems("Ice Strike", type="active", detail=True, limit=1)["gems"][0]["statSets"]
         check("search_gems lists the constant stats", "supplementary_stat_container_attack_speed_+%_final" in ice[1]["constantStats"], f"{ice}")
-        # on the dual-wield build of the last skill: in the game text Haemorrhage's explosion has only the dual-wield penalty
+        # on the dual-wield build of the last skill: in the game text only Haemorrhage's final strike always hits with both weapons
         t.set_skills([{"skill": "Haemorrhage", "level": 20}])
-        double = {i: t.eval_lua(LUA_SET % (i, i))["value"]["double"] for i in (1, 3)}
-        check("dual wield: Haemorrhage's explosion hits once", double == {1: True, 3: False}, f"{double}")
+        double = {i: t.eval_lua(LUA_SET % (i, i))["value"]["double"] for i in (2, 3)}
+        check("dual wield: Haemorrhage's final strike hits with both weapons, its explosion once", double == {2: True, 3: False}, f"{double}")
     finally:
         t.engine.close()
 

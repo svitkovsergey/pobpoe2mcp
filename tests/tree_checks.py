@@ -1,8 +1,8 @@
-"""Checks of the passive tree links on PoB 0.27.0.
+"""Checks of the passive tree links on PoB 0.28.0.
 
     uv run python tests/tree_checks.py
 
-PoB 0.27 exports tree 1_0 from the game data: the false link 37084-58815 of 0.26 is gone and the data patch finds no
+Since 0.27 PoB exports tree 1_0 from the game data: the false link 37084-58815 of 0.26 is gone and the data patch finds no
 link drawn across another node there. The older trees 0_1 and 0_2 still link 38068 to 56409 across Stormbreaker
 (43139); the patch removes that link, and a build that relied on it is reported at load.
 Campaign rewards are quest nodes of tree 1_0 since 0.27.

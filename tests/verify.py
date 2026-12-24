@@ -70,7 +70,7 @@ def main() -> int:
           "| Lua:", info["luaVersion"])
     print("data:", info["counts"])
     print("classes:", "; ".join(f"{c['name']} [{', '.join(c['ascendancies'])}]" for c in info["classes"]))
-    assert info["pobVersion"].startswith("0.27.") and info["latestTreeVersion"] == "1_0"
+    assert info["pobVersion"].startswith("0.28.") and info["latestTreeVersion"] == "1_0"
 
     head("2. Duelist level 90, 20+ nodes with auto-pathing")
     nb = t.new_build("Duelist", "Master at Arms", 90)
@@ -93,7 +93,7 @@ def main() -> int:
     assert tree["pobPointDisplay"].split("/")[0].strip() == str(independent)
     assert tree["points"]["availableAtLevel"] == 89 + 24
     assert "equip them as item text" in t.search_items(kind="unique", item_type="Claw")["note"]
-    assert "note" not in t.search_items(kind="unique", item_type="Two Hand Sword")  # PoB 0.27 has unique swords
+    assert "note" not in t.search_items(kind="unique", item_type="Two Hand Sword")  # PoB has unique swords
     try:
         t.search_items(item_type="Axxe")
         raise AssertionError("an unknown item_type must fail")
@@ -222,7 +222,7 @@ def main() -> int:
     assert t.get_stats("core")["class"] == "Duelist"
 
     head("5. points by level, old passive tree")
-    # PoB 0.27 act table: 4 quest points at 16, 8 at 33, 12 at 46, 16 at 54, 20 at 61, 24 at 65
+    # PoB act table: 4 quest points at 16, 8 at 33, 12 at 46, 16 at 54, 20 at 61, 24 at 65
     available = {}
     for level in (10, 30, 62):
         t.new_build("Duelist", level=level)
