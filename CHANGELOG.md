@@ -2,6 +2,22 @@
 
 <!-- version list -->
 
+## v0.10.0 (2026-12-24)
+
+### Bug Fixes
+
+- **server**: Count both weapons for Cyclone waves and disks
+  ([`eb21150`](https://github.com/svitkovsergey/pobpoe2mcp/commit/eb21150d22ca975f5076fd8393b72310c9ec97d4))
+
+- **skill**: Recalculate the Cyclone example on PoB 0.28.0
+  ([`1d7e7b1`](https://github.com/svitkovsergey/pobpoe2mcp/commit/1d7e7b16b68bfbc2b6e5724a287c2397bf96dead))
+
+### Features
+
+- **server**: Pin PoB 0.28.0, +12% Cyclone boss average
+  ([`7ae8a48`](https://github.com/svitkovsergey/pobpoe2mcp/commit/7ae8a48ac6c8794c3e26ae00d01498e3bf6dc0a1))
+
+
 ## v0.9.2 (2026-12-23)
 
 ### Bug Fixes
