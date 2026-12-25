@@ -51,7 +51,7 @@ One cycle is the setup, the boosted window and, if `cycle_s` is longer, a plain 
 
 | Effect | Average |
 |---|---|
-| Rage | Grows from 0 to the build's maximum. The rate is the sum of its "Gain N Rage on Hit" lines and the Rage supports of the main skill, each at most once per use of the skill and once per 0.5 s (assumption). Other sources count as 0. Bonuses "while not at maximum Rage" stay on for the whole average |
+| Rage | Grows from 0 to the build's maximum. The rate is the sum of its "Gain N Rage on Hit" lines and Rage I–III on the main skill, each at most once per use of the skill and once per 0.5 s (assumption). Other sources count as 0. Bonuses "while not at maximum Rage" stay on for the whole average |
 | Enemy in your Presence (Attrition) | Half of `opening_s` |
 
 Burgeon and Momentum restart in every window, so their ramp-up counts in every call, with or without `opening_s`; `assumptions.extraMore` shows it:
@@ -80,11 +80,11 @@ Both stay ramped up in the plain phase. Remove ramp-ups entered by hand in `extr
 
 `AverageDamage` is the hit of one weapon. When a skill hits with both weapons while dual wielding, as Cyclone does, `rotation_dps` counts its `AverageDamage` parts twice and shows `weapons: 2`.
 
-PoB rates the wave and disk stat sets itself: their `TotalDPS` assumes one wave per 0.62 s and every disk hitting 8 times. The profile reads only their hit (`AverageDamage`) and applies its own rates, so nothing is counted twice.
+PoB rates the wave and disk stat sets itself: their `TotalDPS` assumes waves at 0.62 s / attack speed modifiers without a pause and every disk hitting about 8 times. The profile reads only their hit (`AverageDamage`) and applies its own rates, so nothing is counted twice.
 
 Elemental ground is native since PoB 0.27 (`cycloneElement`, chosen by `surface`). PoB applies it to the spin only, as the game's skill text does; waves and disks gain nothing from it.
 
-Only the strongest Bleeding deals damage. PoB estimates it from the attack rate of the spin, but only waves inflict Bleeding, so the profile passes the number of waves.
+Only the strongest Bleeding deals damage. PoB estimates it from waves without a pause, but they come only during the window, so the profile passes their real number.
 
 The waves keep the enemy Bleeding all cycle, so `boss_opening`, `boss` and `clear` set `conditionEnemyBleeding`. With `modes: ["sand"]` pass `config: {"conditionEnemyBleeding": false}`.
 
@@ -162,7 +162,9 @@ Hits, speed, defences and everything from tree, gear and supports are regular Po
 
 PoB 0.28.0 does not calculate these effects; account for them with `extra_more`:
 
-- Overchannel, Medved's Felling, Bloodthirst, Wind Blades, Vampirism and the damage of Open Wound II.
+- Overchannel, Bloodthirst, Wind Blades, Vampirism and the damage of Open Wound II.
 - Ancestral Call II on channelled skills.
+
+PoB also does not calculate the Rage gain and Life loss of Medved's Felling. `boss_opening` counts its Rage as 0: pass the average as `multiplierRage` in `config`.
 
 Also not modelled: Parried, stances, Frenzy Charges from Engage, Blood Loss, the second strike of Bloodied Blade, and the extra dual-wield hits of Haemorrhage, Perforate, Charged Slash, Bloodied Blade, Shadow Assault and Shadow Extraction (PoB alternates the hands). Expanse gives Cyclone a cooldown in PoB, which makes its DPS meaningless.

@@ -3436,7 +3436,7 @@ local function openRotation(args)
 				local o, statSet = cache[p.stat_set] or calcStatSet(p.stat_set), sets[p.stat_set]
 				cache[p.stat_set] = o
 				local part = { }
-				-- PoB derives the strongest of overlapping ailments from the attack rate; give it the real number of applications
+				-- PoB derives the strongest of overlapping ailments from the uninterrupted hit rate of the stat set; give it the real number of applications
 				local from = p.applications and out[p.applications.from]
 				if from then
 					part.applications = m_max(from.rate * from.hits * from.weapons * (getPath(o, p.tail_output) or 0) * boostedS / cycleS, 1)

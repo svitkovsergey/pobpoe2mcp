@@ -52,7 +52,7 @@ SUPPORTS = [
 RAGE_SUPPORTS = [
     ("Rageforged II", {"multiplierRage": 30}, 1.35, 1.0, "35% more when 10 Rage is consumed"),
     ("Rage III", {"multiplierRage": 20}, 1.10, 1.10, "10% attack speed while not at maximum Rage; vs Rage II baseline"),
-    ("Medved's Felling", {"multiplierRage": 30}, None, None, "no stat map for its attack speed per Rage: PoB shows x1"),
+    ("Medved's Felling", {"multiplierRage": 30}, 1.30, 1.30, "5% increased attack speed per 5 Rage"),
 ]
 # gems exist in PoB, but their main effect has no stat map: PoB shows x1, use extra_more
 UNMAPPED = ["Overchannel", "Wind Blades", "Open Wound II", "Bloodthirst", "Vampirism"]
